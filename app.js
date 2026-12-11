@@ -8,7 +8,7 @@
   const HUBS = window.REI_HUBS || {};
   const CIDADES = ['Balneário Camboriú', 'Itajaí', 'Itapema', 'Porto Belo', 'Tijucas'];
   const ROT_CIDADE = { 'Itajaí': 'Praia Brava' };
-  const TIPOS = ['Residencial', 'Comercial', 'Misto', 'Terreno'];
+  const TIPOS = ['Residencial', 'Comercial', 'Misto'];
   const catDe = (e) => { const t = String(e.tipo || '').toLowerCase(); return /lote|terreno/.test(t) ? 'Terreno' : /misto/.test(t) ? 'Misto' : /comercial|loja|sala/.test(t) ? 'Comercial' : 'Residencial'; };
   const CIDADES_BUSCA = [['Itajaí', 'Praia Brava'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
   const FASES = [['Pré-lançamento', 'Pré-lançamento'], ['Lançamento', 'Lançamento'], ['Em obras', 'Em obra'], ['Pronto', 'Pronto']];
@@ -29,6 +29,9 @@
     ig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>',
     li: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4v11H3zM9.5 9.5h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1v5.36h-4v-4.75c0-1.13-.02-2.59-1.58-2.59-1.58 0-1.82 1.24-1.82 2.5v4.84h-4z"/></svg>',
     yt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg>',
+    fb: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 8.5V6.8c0-.8.5-1.3 1.3-1.3H17V2.3h-2.6C11.6 2.3 10.5 4 10.5 6.5v2H8V12h2.5v9.7H14V12h2.7l.4-3.5z"/></svg>',
+    tt: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2.5c.4 2.3 1.8 3.8 4.1 4v3.3a8 8 0 01-4-1.2v6.6c0 4-3 6.8-6.6 6.8a6.6 6.6 0 01-1-13.1V12a3.2 3.2 0 102.3 3.1V2.5z"/></svg>',
+    wa: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 00-8.6 15.1L2 22l5-1.3A10 10 0 1012 2zm5.4 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.8-1.1-4.6-4-4.8-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.2-.3.6-.4.8-.4h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.3.5-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l2 1c.3.1.5.2.6.3.1.2.1.7-.1 1.3z"/></svg>',
     ant: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 5l-7 7 7 7"/></svg>',
     prox: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5l7 7-7 7"/></svg>'
   };
@@ -48,6 +51,9 @@
     return cads.concat(EMP_BASE.map((e) => { const o = Rei.empOverride(e.slug); const ed = {}; ['nome', 'local', 'resumoCard', 'titulo', 'resumo', 'tipo', 'capa', 'bg', 'estagio'].forEach((k) => { if (o[k]) ed[k] = o[k]; }); return Object.assign({}, e, ed, { aPartirDe: o.aPartirDe || '', ativo: o.ativo !== false }); }).filter((e) => e.ativo));
   }
   const achar = (slug) => emps().find((e) => e.slug === slug);
+  const ehApto = (e) => /apartamento|cobertura|studio|garden|duplex|loft/i.test(String(e.tipo || ''));
+  const GRUPOS_BP = ['VivaPark', 'ALL WERT'];
+  const ABAS_PORT = [['ap', 'Apartamentos', ehApto], ['bp', 'Bairros planejados', (e) => GRUPOS_BP.includes(e.grupo) || !!e.hub], ['pr', 'Pronto para morar', (e) => e.estagio === 'Pronto']];
   const rotaDe = (e) => '#/imovel/' + e.slug;
   const regiao = (c) => ROT_CIDADE[c] || c;
 
@@ -83,6 +89,27 @@
   }
   function velho(t) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
   function urlAtual() { return location.href; }
+  /* ---------- corretores (equipe com página no site) ---------- */
+  const corretores = () => (Rei.db.corretores || []).filter((c) => c.slug && c.nome);
+  const acharCorretor = (slug) => corretores().find((c) => c.slug === slug);
+  const iniciais = (n) => String(n || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
+  function redeUrl(tipo, v) {
+    v = String(v || '').trim(); if (!v) return '';
+    if (tipo === 'whatsapp') { const d = v.replace(/\D/g, ''); return d ? 'https://wa.me/' + (d.length <= 11 ? '55' + d : d) : ''; }
+    if (/^https?:\/\//i.test(v)) return v;
+    const h = v.replace(/^@/, '');
+    return { instagram: 'https://www.instagram.com/', tiktok: 'https://www.tiktok.com/@', youtube: 'https://www.youtube.com/@', facebook: 'https://www.facebook.com/', linkedin: 'https://www.linkedin.com/in/' }[tipo] + h;
+  }
+  const REDES = [['instagram', 'Instagram', 'ig'], ['facebook', 'Facebook', 'fb'], ['linkedin', 'LinkedIn', 'li'], ['tiktok', 'TikTok', 'tt'], ['youtube', 'YouTube', 'yt'], ['whatsapp', 'WhatsApp', 'wa']];
+  const redesHtml = (c) => REDES.filter(([k]) => c[k]).map(([k, n, ic]) => `<a href="${esc(redeUrl(k, c[k]))}" target="_blank" rel="noopener" aria-label="${n}">${I[ic]}</a>`).join('');
+  const fotoAv = (a, cls) => a.foto ? `<img class="${cls}" src="${esc(a.foto)}" alt="${esc(a.nome)}" loading="lazy">` : `<span class="${cls} sem">${esc(iniciais(a.nome))}</span>`;
+  function autorDe(p) {
+    const a = p.autor || {};
+    const c = a.slug && acharCorretor(a.slug);
+    if (c) return { nome: c.nome, foto: c.foto || a.foto, cargo: [c.cargo, c.creci ? 'CRECI ' + c.creci : ''].filter(Boolean).join(' · '), slug: c.slug };
+    if (a.nome) return { nome: a.nome, foto: a.foto, cargo: a.cargo || '' };
+    const cf = cfg(); return { nome: cf.corretor === 'Ciro' ? 'Ciro Garcia' : (cf.corretor || 'Rei dos Imóveis'), foto: cf.foto, cargo: 'Fundador da Rei dos Imóveis' };
+  }
   function dataBR(s) { const d = new Date(s + (s.length === 10 ? 'T12:00:00' : '')); return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' }); }
   const telMask = (v) => { const d = v.replace(/\D/g, '').slice(0, 11); if (d.length <= 2) return d; if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`; if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`; return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`; };
 
@@ -167,7 +194,7 @@
     return `<section class="cab-pg">${img ? `<img src="${esc(img)}" alt="">` : ''}<div class="wrap"><span class="kick claro">${esc(kick || 'Rei dos Imóveis')}</span><h1>${titulo}</h1>${sub ? `<p>${sub}</p>` : ''}</div></section>`;
   }
   function cardPost(p) {
-    return `<a class="card-b" href="#/blog/${esc(p.slug)}" data-r><div class="ft"><img src="${esc(p.capa)}" alt="" loading="lazy"></div><div class="tx"><small>${esc(p.categoria)} · ${dataBR(p.data)}</small><h3>${esc(p.titulo)}</h3><p>${esc(p.resumo)}</p></div></a>`;
+    return `<a class="card-b" href="#/blog/${esc(p.slug)}" target="_blank" rel="noopener" data-r><div class="ft"><img src="${esc(p.capa)}" alt="" loading="lazy"></div><div class="tx"><small>${esc(p.categoria)} · ${dataBR(p.data)}</small><h3>${esc(p.titulo)}</h3><p>${esc(p.resumo)}</p></div></a>`;
   }
   function cardMat(m) {
     return `<a class="card-m" href="#/materiais/${esc(m.slug)}" data-r><div class="cp">${m.capa ? `<img src="${esc(m.capa)}" alt="">` : ''}<i></i><b>${esc(m.titulo)}</b></div><div><small>Material gratuito</small><h3>${esc(m.titulo)}</h3><p>${esc(m.resumo)}</p><span class="link-seta" style="margin-top:12px">Baixar grátis ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></div></a>`;
@@ -192,9 +219,9 @@
     const slides = ['lagom-pereque', 'scenarium-brava-norte', 'gt-home-la-citta', 'porto-belo-golf'].map(achar).filter(Boolean);
     const conta = (cid) => E.filter((e) => e.cidade === cid).length;
     const imgReg = { 'Praia Brava': 'img/imagens_scenarium_hero.webp', 'Balneário Camboriú': 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Itapema': 'img/midia_muyzyurr-94cfe888b2be5693.webp', 'Porto Belo': 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Tijucas': 'img/midia_muyvd4fh-d3b34addfa8c3498.webp' };
-    const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo'], ['Tijucas', 'Tijucas']];
+    const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
     const destNums = (dest.ficha || []).filter(([k]) => /Área|Suítes|Pavimentos|Dormitórios|Unidades|Lotes/.test(k)).slice(0, 3);
-    const lista = E.filter((e) => e.slug !== dest.slug).slice(0, 6);
+    const lista = E.filter(ABAS_PORT[0][2]).slice(0, 6);
     return `
     <section class="hero hero-v" id="hero">
       <div class="hero-slides"><img src="${esc((slides[0] || dest).capa)}" alt="" class="on"><div class="hero-video" id="heroVideo"></div></div>
@@ -225,7 +252,7 @@
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:44px" data-r>
         <div><span class="kick">Portfólio</span><h2 class="h2">Empreendimentos <em>selecionados</em></h2></div>
         <a class="link-seta" href="#/empreendimentos">Ver todos os ${E.length} empreendimentos ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div>
-      <div class="tabs-home" role="tablist">${[['','Todos'],['Apartamento','Apartamentos'],['Lote','Lotes'],['Porto Belo','Porto Belo'],['Balneário Camboriú','Balneário Camboriú'],['Pronto','Prontos']].map(([v,t],i)=>`<button role="tab" class="${i?'':'on'}" data-hf="${v}">${t}</button>`).join('')}<i class="tab-ind"></i></div>
+      <div class="tabs-home" role="tablist">${ABAS_PORT.map(([v,t],i)=>`<button role="tab" class="${i?'':'on'}" data-hf="${v}">${t}</button>`).join('')}<i class="tab-ind"></i></div>
       <div class="grade" id="gradeHome">${lista.map(cardEmp).join('')}</div>
     </div></section>
 
@@ -364,7 +391,7 @@
     btns.forEach((b) => b.addEventListener('click', () => {
       btns.forEach((x) => x.classList.toggle('on', x === b)); moveInd(b);
       const v = b.dataset.hf; const g = $('#gradeHome');
-      const L = E.filter((e) => e.slug !== dest.slug || v).filter((e) => !v || e.tipo === v || e.cidade === v || e.estagio === v).slice(0, 6);
+      const aba = ABAS_PORT.find((a) => a[0] === v) || ABAS_PORT[0]; const L = E.filter(aba[2]).slice(0, 6);
       g.classList.add('saindo');
       setTimeout(() => { g.innerHTML = L.length ? L.map(cardEmp).join('') : '<div class="vazio" style="grid-column:1/-1"><h3>Em breve</h3></div>'; ligarFavs(g); $$('.card-e', g).forEach((c, i) => { c.classList.add('vis'); c.style.setProperty('--i', i); tilt(c, 4); }); g.classList.remove('saindo'); g.classList.add('entrando'); setTimeout(() => g.classList.remove('entrando'), 700); }, 260);
     }));
@@ -602,7 +629,7 @@
       </div>
       <span class="kick" style="margin-top:80px" data-r>Nossos princípios</span>
       <ol class="princ">${princ.map(([t, d], i) => `<li data-r><i>0${i + 1}</i><b>${t}</b><span>${d}</span></li>`).join('')}</ol>
-    </div></section>` + blocoAtendimento();
+    </div></section>` + secEquipe() + blocoAtendimento();
   }
   function pgMateriais() {
     const M = Rei.db.materiais.filter((m) => m.ativo !== false);
@@ -628,11 +655,36 @@
   }
   function pgPost(p) {
     const corpo = (p.corpo || []).map((b) => (b.startsWith('## ') ? `<h2>${esc(b.slice(3))}</h2>` : `<p>${esc(b)}</p>`)).join('');
-    const outros = Rei.db.posts.filter((x) => x.id !== p.id).slice(0, 3);
-    return `<section class="cab-pg" style="padding-bottom:120px"><img src="${esc(p.capa)}" alt=""><div class="wrap" style="max-width:860px"><span class="kick claro">${esc(p.categoria)} · ${dataBR(p.data)}</span><h1 style="font-size:clamp(40px,5vw,64px)">${esc(p.titulo)}</h1><p>${esc(p.resumo)}</p></div></section>
+    const outros = Rei.db.posts.filter((x) => x.id !== p.id).slice(0, 3); const au = autorDe(p);
+    return `<section class="cab-pg" style="padding-bottom:120px"><img src="${esc(p.capa)}" alt=""><div class="wrap" style="max-width:860px"><span class="kick claro">${esc(p.categoria)} · ${dataBR(p.data)}</span><h1 style="font-size:clamp(40px,5vw,64px)">${esc(p.titulo)}</h1><p>${esc(p.resumo)}</p><div class="por">${fotoAv(au, 'mini')}<span>Por <b>${esc(au.nome)}</b></span></div></div></section>
       <section class="sec compacta"><div class="wrap"><article class="artigo"><div class="capa"><img src="${esc(p.capa)}" alt=""></div>${corpo}
+      <aside class="autor-box"><div class="ft">${fotoAv(au, 'rosto')}</div><div><small>Escrito por</small><b>${esc(au.nome)}</b>${au.cargo ? `<span>${esc(au.cargo)}</span>` : ''}${au.slug ? `<a class="link-seta" href="#/corretor/${esc(au.slug)}">Conhecer ${esc(au.nome.split(' ')[0])} ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a>` : ''}</div></aside>
       <div style="margin-top:40px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-escuro" href="#/atendimento">Falar com a Rei dos Imóveis</a><button class="btn btn-borda" id="copPost">${I.link} Copiar link</button></div></article></div></section>
       ${outros.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><span class="kick">Continue lendo</span><div class="grade" style="margin-top:30px">${outros.map(cardPost).join('')}</div></div></section>` : ''}`;
+  }
+  function pgCorretor(c) {
+    const bio = String(c.bio || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const arts = Rei.db.posts.filter((p) => p.autor && p.autor.slug === c.slug);
+    const msg = `Olá, ${c.nome.split(' ')[0]}! Vi o seu perfil no site da Rei dos Imóveis e gostaria de conversar.`;
+    const wa = c.whatsapp ? redeUrl('whatsapp', c.whatsapp) + '?text=' + encodeURIComponent(msg) : waLink(msg);
+    return `<section class="corretor-pg"><div class="wrap">
+      <nav class="migalha"><a href="#/">Início</a> / <a href="#/sobre-nos">Sobre nós</a> / <span>${esc(c.nome)}</span></nav>
+      <div class="corr-grid">
+        <div class="corr-ft" data-r>${c.foto ? `<img src="${esc(c.foto)}" alt="${esc(c.nome)}">` : `<span class="sem">${esc(iniciais(c.nome))}</span>`}</div>
+        <div data-r><span class="kick">${esc(c.cargo || 'Corretor associado')}</span><h1 class="h2">${esc(c.nome)}</h1>
+          ${c.creci ? `<p class="creci">CRECI ${esc(c.creci)}</p>` : ''}
+          ${bio.map((t) => `<p class="bio">${esc(t)}</p>`).join('')}
+          ${redesHtml(c) ? `<div class="corr-redes">${redesHtml(c)}</div>` : ''}
+          <a class="btn btn-ouro" style="margin-top:30px" href="${esc(wa)}" target="_blank" rel="noopener">Falar com ${esc(c.nome.split(' ')[0])} ${I.seta}</a></div>
+      </div></div></section>
+      ${arts.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><span class="kick">Artigos de ${esc(c.nome.split(' ')[0])}</span><div class="grade" style="margin-top:30px">${arts.slice(0, 6).map(cardPost).join('')}</div></div></section>` : ''}` + blocoAtendimento();
+  }
+  function secEquipe() {
+    const C = corretores(); if (!C.length) return '';
+    return `<section class="sec cream" style="background:var(--cream)"><div class="wrap">
+      <div data-r><span class="kick">Nossa equipe</span><h2 class="h2">Quem vai <em>cuidar de você</em></h2></div>
+      <div class="equipe-g">${C.map((c) => `<a class="corr-card" href="#/corretor/${esc(c.slug)}" data-r><div class="ft">${c.foto ? `<img src="${esc(c.foto)}" alt="${esc(c.nome)}" loading="lazy">` : `<span class="sem">${esc(iniciais(c.nome))}</span>`}</div><b>${esc(c.nome)}</b><small>${esc(c.cargo || 'Corretor associado')}${c.creci ? ' · CRECI ' + esc(c.creci) : ''}</small></a>`).join('')}</div>
+    </div></section>`;
   }
   function pgFavoritos() {
     const F = favs(); const L = emps().filter((e) => F.includes(e.slug));
@@ -706,6 +758,7 @@
     else if (parts[0] === 'blog') { html = pgBlog(); depois = ligarBlog; nav = 'conteudos'; }
     else if (parts[0] === 'favoritos') { html = pgFavoritos(); depois = () => { const b = $('#enviarFavs'); if (b) b.onclick = () => abrirModal({ titulo: 'Receber informações dos favoritos', dica: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', '), tipo: 'favoritos', botao: 'Enviar', campos: 'curto', extra: { empreendimento: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', ') } }); }; }
     else if (parts[0] === 'atendimento') { html = pgAtendimento(); }
+    else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'conteudos'; } }
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="#/">Ir para o início</a><a class="btn btn-borda" href="#/empreendimentos">Ver empreendimentos</a></div></section>`; }
     APP.innerHTML = html;

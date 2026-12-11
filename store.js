@@ -84,11 +84,14 @@
     d.emp = d.emp || {};
     d.imoveis = d.imoveis || [];
     d.equipe = d.equipe || [];
+    d.empInterno = d.empInterno || {};
+    d.corretores = d.equipe.filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
     return d;
   }
   let DB = ler();
   const MEM_FALLBACK = { ok: true };
   function salvar() {
+    DB.corretores = (DB.equipe || []).filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
     try { localStorage.setItem(CHAVE, JSON.stringify(DB)); } catch (e) { MEM_FALLBACK.ok = false; }
     ouvintes.forEach((f) => { try { f(); } catch (e) {} });
   }
@@ -114,6 +117,15 @@
     empOverride(slug) { return DB.emp[slug] || {}; },
     setEmp(slug, mud) { DB.emp[slug] = Object.assign({}, DB.emp[slug] || {}, mud); salvar(); },
     setConfig(mud) { Object.assign(DB.config, mud); salvar(); },
+    empInterno(slug) { return DB.empInterno[slug] || {}; },
+    setEmpInterno(slug, mud) { DB.empInterno[slug] = Object.assign({}, DB.empInterno[slug] || {}, mud); salvar(); },
+    importarLeads(lista) {
+      const cs = (DB.equipe || []).filter((e) => e.ativo !== false && e.papel === 'corretor');
+      lista.forEach((d) => { const l = Object.assign({ id: uid(), criado_em: agora(), status: 'novo', lido: false, notas: [] }, d);
+        if (cs.length && !l.corretor) { cs.sort((a, b) => String(a.ultimo_lead || '').localeCompare(String(b.ultimo_lead || ''))); l.corretor = cs[0].email; cs[0].ultimo_lead = agora(); }
+        DB.leads.unshift(l); });
+      salvar(); return Promise.resolve({ ok: true, n: lista.length });
+    },
     salvarPost(p) { const i = DB.posts.findIndex((x) => x.id === p.id); if (i >= 0) DB.posts[i] = p; else DB.posts.unshift(p); salvar(); },
     excluirPost(id) { DB.posts = DB.posts.filter((x) => x.id !== id); salvar(); },
     salvarMaterial(m) { const i = DB.materiais.findIndex((x) => x.id === m.id); if (i >= 0) DB.materiais[i] = m; else DB.materiais.push(m); salvar(); },

@@ -13,7 +13,7 @@
 
   let DB = { leads: [], posts: [], materiais: [], config: Object.assign({}, INI.CONFIG_INICIAL), emp: {}, imoveis: [] };
   let usuario = null, meuPapel = '';
-  DB.equipe = [];
+  DB.equipe = []; DB.empInterno = {}; DB.corretores = [];
   const ouvintes = [];
   const avisa = (ext) => ouvintes.forEach((f) => { try { f(ext); } catch (e) {} });
   const erro = (msg, e) => { console.error(msg, e); window.dispatchEvent(new CustomEvent('rei-erro', { detail: msg })); };
@@ -48,10 +48,15 @@
     DB.posts = (posts.data || []).length || conf.semeado ? (posts.data || []).map((r) => r.dados) : INI.POSTS_INICIAIS;
     DB.materiais = (mats.data || []).length || conf.semeado ? (mats.data || []).map((r) => r.dados) : INI.MATERIAIS_INICIAIS;
     DB.imoveis = (ims.data || []).map((r) => r.dados);
+    try { const c = await sb.rpc('corretores_site'); if (!c.error) DB.corretores = (c.data || []).filter((x) => x && x.slug && x.nome); } catch (e) {}
   }
   async function ehEquipe() { const r = await sb.rpc('e_equipe'); return r.data === true; }
   async function lerPapel() { const r = await sb.rpc('meu_papel'); meuPapel = r.data || 'corretor'; }
-  async function lerEquipe() { const r = await sb.from('equipe').select('*').order('criado_em'); DB.equipe = r.data || []; }
+  async function lerEquipe() {
+    const r = await sb.from('equipe').select('*').order('criado_em'); DB.equipe = r.data || [];
+    DB.corretores = DB.equipe.filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
+  }
+  async function lerInterno() { const r = await sb.from('emp_interno').select('slug, dados'); if (!r.error) DB.empInterno = Object.fromEntries((r.data || []).map((x) => [x.slug, x.dados || {}])); }
   let canal = null;
   async function carregarPainel() {
     const [leads, ims, priv] = await Promise.all([
@@ -59,7 +64,7 @@
       sb.from('imoveis').select('dados').order('atualizado_em', { ascending: false }),
       sb.from('config_privada').select('dados').eq('id', 1).maybeSingle(),
     ]);
-    await Promise.all([lerPapel(), lerEquipe()]);
+    await Promise.all([lerPapel(), lerEquipe(), lerInterno()]);
     DB.leads = (leads.data || []).map((r) => Object.assign({ id: r.id, criado_em: r.criado_em }, r.dados));
     DB.imoveis = (ims.data || []).map((r) => r.dados);
     Object.assign(DB.config, (priv.data && priv.data.dados) || {});
@@ -105,7 +110,19 @@
       await lerEquipe(); avisa(false);
       return { ok: true, jaExistia: !!(su.error) || (su.data && su.data.user && su.data.user.identities && su.data.user.identities.length === 0) };
     },
-    async atualizarMembro(email, mud) { const r = await sb.from('equipe').update(mud).eq('email', email); if (r.error) return { erro: r.error.message }; await lerEquipe(); return { ok: true }; },
+    async atualizarMembro(email, mud) {
+      try {
+        mud = Object.assign({}, mud);
+        if (mud.perfil) {
+          const pf = Object.assign({}, mud.perfil); delete mud.perfil;
+          if (pf.foto) pf.foto = await subir(pf.foto, 'equipe');
+          const r1 = await sb.rpc('salvar_perfil', { p_email: email, p_perfil: pf });
+          if (r1.error) return { erro: r1.error.message };
+        }
+        if (Object.keys(mud).length) { const r = await sb.from('equipe').update(mud).eq('email', email); if (r.error) return { erro: r.error.message }; }
+        await lerEquipe(); avisa(false); return { ok: true };
+      } catch (e) { return { erro: (e && e.message) || 'Não foi possível salvar.' }; }
+    },
     async entrar(email, senha) {
       const r = await sb.auth.signInWithPassword({ email, password: senha });
       if (r.error) return { erro: /invalid/i.test(r.error.message) ? 'E-mail ou senha incorretos.' : r.error.message };
@@ -127,6 +144,23 @@
     },
     excluirLead(id) { DB.leads = DB.leads.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('leads').delete().eq('id', id))); },
     empOverride(slug) { return DB.emp[slug] || {}; },
+    empInterno(slug) { return DB.empInterno[slug] || {}; },
+    setEmpInterno(slug, mud) {
+      DB.empInterno[slug] = Object.assign({}, DB.empInterno[slug] || {}, mud); avisa(false);
+      const o = DB.empInterno[slug];
+      enfileira(async () => ok(await sb.from('emp_interno').upsert({ slug, dados: o })));
+    },
+    async importarLeads(lista) {
+      const linhas = lista.map((d) => { const l = Object.assign({ id: uid(), criado_em: agora(), status: 'novo', lido: false, notas: [] }, d); const x = Object.assign({}, l); delete x.id; delete x.criado_em; return { l, row: { id: l.id, dados: x } }; });
+      let n = 0;
+      for (let i = 0; i < linhas.length; i += 200) {
+        const parte = linhas.slice(i, i + 200);
+        const r = await sb.from('leads').insert(parte.map((p) => p.row));
+        if (r.error) { avisa(false); return { erro: r.error.message, n }; }
+        parte.forEach((p) => { if (!DB.leads.some((x) => x.id === p.l.id)) DB.leads.unshift(p.l); }); n += parte.length;
+      }
+      avisa(false); return { ok: true, n };
+    },
     setEmp(slug, mud) {
       DB.emp[slug] = Object.assign({}, DB.emp[slug] || {}, mud); avisa(false);
       const o = DB.emp[slug];

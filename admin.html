@@ -8,6 +8,8 @@
 <link rel="icon" href="coroa.png">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+@media (max-width:760px){.g2.eq-g{grid-template-columns:1fr!important}}
+
 :root{--ink:#14120f;--ink2:#1d1a15;--gold:#BB9B63;--gold2:#d6be8e;--gold3:#8f7444;--paper:#f7f3ec;--card:#fff;--line:#e6decf;--txt:#1d1b17;--muted:#71695c;--ok:#2f7a55;--okbg:#e6f2ec;--warn:#9a6a12;--warnbg:#fbf1dc;--err:#a3452d;--errbg:#fbeae5;--blue:#33597f;--bluebg:#e7eef6;--serif:'Cinzel',Georgia,serif;--sans:'Montserrat',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:var(--sans);background:var(--paper);color:var(--txt);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -72,6 +74,23 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .item .dir{text-align:right;font-size:12.5px;color:var(--muted)}
 .tag{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:4px 9px;border-radius:999px;letter-spacing:.02em}
 .t-novo{background:var(--errbg);color:var(--err)}.t-atendimento{background:var(--bluebg);color:var(--blue)}.t-proposta{background:var(--warnbg);color:var(--warn)}.t-fechado{background:var(--okbg);color:var(--ok)}.t-perdido{background:#eee;color:#777}
+.t-qualificado{background:#fdf0e3;color:#b0611c}.t-visita{background:#efe9fb;color:#5b43a0}.t-contrato{background:#e3f3f4;color:#1f6f74}
+.tag.org{background:#f3ede2;color:var(--gold3);margin-left:4px}
+.vis{display:inline-flex;border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}.vis button{height:40px;padding:0 14px;font-weight:700;font-size:13px}.vis button.on{background:var(--ink);color:#fff}
+.funil{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;padding-bottom:12px}
+.fcol{background:#f1ebe0;border-radius:16px;padding:10px;min-height:320px;display:flex;flex-direction:column;gap:8px;transition:background .2s}
+.fcol.over{background:#e9dfcb;outline:2px dashed var(--gold)}
+.fcol h4{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:800;padding:4px 4px 6px}.fcol h4 em{font-style:normal;background:#fff;border-radius:999px;padding:2px 9px;font-size:12px}
+.fcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:grab;font-size:13px;box-shadow:0 1px 2px rgba(0,0,0,.04)}.fcard:active{cursor:grabbing}.fcard.arr{opacity:.4}
+.fcard b{display:block;font-size:14px}.fcard small{display:block;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fcard .mv{display:none;margin-top:8px;width:100%;height:32px;border:1.5px solid var(--line);border-radius:8px;font-size:12.5px}
+@media (hover:none),(max-width:700px){.fcard .mv{display:block}.funil{grid-auto-columns:minmax(220px,82%)}}
+.imp-tab{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin:12px 0}.imp-tab .tabela td,.imp-tab .tabela th{padding:7px 9px;font-size:12.5px}
+.imp-res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.imp-res div{background:var(--paper);border-radius:12px;padding:10px;text-align:center}.imp-res b{display:block;font-size:22px}.imp-res small{font-size:12px;color:var(--muted)}
+.passos-imp{font-size:13.5px;color:var(--muted);line-height:1.6;margin:4px 0 14px}.passos-imp b{color:var(--txt)}
+.perfil-ft{display:flex;gap:16px;align-items:center;margin-bottom:14px}.perfil-ft img,.perfil-ft .sem{width:92px;height:92px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--paper);box-shadow:0 0 0 1px var(--gold2)}.perfil-ft .sem{display:grid;place-items:center;background:var(--ink);color:var(--gold2);font-family:var(--serif);font-size:28px}
+.interno{background:#fbf6ea;border:1.5px dashed var(--gold);border-radius:14px;padding:14px;margin:8px 0 14px}.interno h4{font-size:13px;font-weight:800;margin-bottom:8px;color:var(--gold3)}
+.nota-int{display:inline-block;font-size:11px;font-weight:800;color:var(--gold3);background:#fbf1dc;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
 .tipo{background:var(--paper);color:var(--gold3)}
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .filtros input,.filtros select{height:42px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;outline:0}
@@ -252,8 +271,8 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const R=$('#raiz');const EMP=window.REI_EMP||[];
-const TIPOS={book:'Pediu o book',tabela:'Pediu tabela',contato:'Contato',atendimento:'Atendimento',material:'Material',newsletter:'Newsletter',favoritos:'Favoritos'};
-const STATUS={novo:'Novo',atendimento:'Em atendimento',proposta:'Proposta',fechado:'Fechado',perdido:'Perdido'};
+const TIPOS={importado:'Importado (planilha)',book:'Pediu o book',tabela:'Pediu tabela',contato:'Contato',atendimento:'Atendimento',material:'Material',newsletter:'Newsletter',favoritos:'Favoritos'};
+const STATUS={novo:'Lead',atendimento:'Em contato',qualificado:'Qualificado (morno)',visita:'Visita',proposta:'Proposta',contrato:'Em contrato',fechado:'Fechado',perdido:'Perdido'};
 const ESTAGIOS=['Pré-lançamento','Lançamento','Em obras','Pronto'];
 const ic={
  painel:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>',
@@ -270,7 +289,7 @@ const ic={
  menu:'<svg class="ico" style="width:26px;height:26px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
  sino:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>'
 };
-let S={aba:'painel',filtro:{status:'',tipo:'',q:'',emp:''}};
+let S={aba:'painel',filtro:{status:'',tipo:'',q:'',emp:'',tag:'',vista:'lista'}};
 let logado=false;try{logado=sessionStorage.getItem('rei_admin')==='1'}catch(e){}
 const db=()=>Rei.db;
 const novos=()=>db().leads.filter(l=>l.status==='novo'&&l.tipo!=='newsletter').length;
@@ -297,23 +316,64 @@ const nomeDe=em=>{const m=(db().equipe||[]).find(x=>x.email===em);return m?(m.no
 function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['emp','Lançamentos parceiros',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
 function equipeTela(){
   const E=db().equipe||[];const conta={};db().leads.forEach(l=>{if(l.corretor)conta[l.corretor]=(conta[l.corretor]||0)+1});
-  $('#main').innerHTML=`<div class="top"><div><h1>Equipe</h1><div class="sub">Cadastre corretores e gerentes. Os contatos do site são distribuídos automaticamente entre os corretores ativos, em rodízio.</div></div></div>
-  <div class="g2" style="align-items:start"><div class="card"><h3>Pessoas com acesso</h3>
-    <div class="lista">${E.map(m=>`<div class="item" style="cursor:default"><div class="av">${esc(ini(m.nome||m.email))}</div><div style="min-width:0"><b>${esc(m.nome||m.email)}</b> <span class="tag ${m.ativo===false?'t-perdido':m.papel==='administrador'?'t-fechado':m.papel==='gerente'?'t-proposta':'t-atendimento'}">${m.ativo===false?'Desativado':PAPEIS[m.papel]}</span><br><small style="color:var(--muted)">${esc(m.email)}${m.papel==='corretor'?' · '+(conta[m.email]||0)+' contato'+((conta[m.email]||0)===1?'':'s'):''}</small></div>
-      ${m.email===quem()?'<small style="color:var(--muted)">você</small>':`<div style="display:flex;gap:6px;align-items:center"><select data-pp="${esc(m.email)}" style="height:36px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px">${Object.entries(PAPEIS).map(([k,t])=>`<option value="${k}" ${m.papel===k?'selected':''}>${t}</option>`).join('')}</select><button class="btn ${m.ativo===false?'b-escuro':'b-erro'}" style="height:36px;padding:0 12px;font-size:13px" data-at="${esc(m.email)}">${m.ativo===false?'Reativar':'Desativar'}</button></div>`}</div>`).join('')||'<p style="color:var(--muted)">Ninguém cadastrado ainda.</p>'}</div></div>
+  $('#main').innerHTML=`<div class="top"><div><h1>Equipe</h1><div class="sub">Cadastre corretores e gerentes. Cada corretor tem uma página no site com foto, mini bio e redes sociais. Os contatos do site são distribuídos automaticamente entre os corretores ativos, em rodízio.</div></div></div>
+  <div class="g2 eq-g" style="align-items:start"><div class="card"><h3>Pessoas com acesso</h3>
+    <div class="lista">${E.map(m=>`<div class="item" style="cursor:default;grid-template-columns:auto minmax(0,1fr)"><div class="av" style="${m.perfil&&m.perfil.foto?`background:url('${esc(m.perfil.foto)}') center/cover;color:transparent`:''}">${esc(ini(m.nome||m.email))}</div><div style="min-width:0;flex:1"><b>${esc(m.nome||m.email)}</b> <span class="tag ${m.ativo===false?'t-perdido':m.papel==='administrador'?'t-fechado':m.papel==='gerente'?'t-proposta':'t-atendimento'}">${m.ativo===false?'Desativado':PAPEIS[m.papel]}</span><br><small style="color:var(--muted)">${esc(m.email)}${m.papel==='corretor'?' · '+(conta[m.email]||0)+' contato'+((conta[m.email]||0)===1?'':'s'):''}${m.perfil&&m.perfil.noSite&&m.perfil.slug?` · <a href="index.html#/corretor/${esc(m.perfil.slug)}" target="_blank" style="color:var(--gold3);font-weight:700">página no site ↗</a>`:''}</small></div>
+      ${m.email===quem()?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1;padding-left:52px"><small style="color:var(--muted)">você</small><button class="btn b-linha" style="height:36px;padding:0 12px;font-size:13px" data-pf="${esc(m.email)}">Página do corretor</button></div>`:`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1;padding-left:52px"><button class="btn b-linha" style="height:36px;padding:0 12px;font-size:13px" data-pf="${esc(m.email)}">Página do corretor</button><select data-pp="${esc(m.email)}" style="height:36px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px">${Object.entries(PAPEIS).map(([k,t])=>`<option value="${k}" ${m.papel===k?'selected':''}>${t}</option>`).join('')}</select><button class="btn ${m.ativo===false?'b-escuro':'b-erro'}" style="height:36px;padding:0 12px;font-size:13px" data-at="${esc(m.email)}">${m.ativo===false?'Reativar':'Desativar'}</button></div>`}</div>`).join('')||'<p style="color:var(--muted)">Ninguém cadastrado ainda.</p>'}</div></div>
   <div class="card"><h3>Cadastrar pessoa</h3><form id="fEq" novalidate>
     <div class="f"><label>Nome</label><input name="nome" required></div>
     <div class="f"><label>E-mail (é o login)</label><input name="email" type="email" required></div>
     <div class="f"><label>WhatsApp</label><input name="telefone" inputmode="tel" placeholder="(47) 90000-0000"></div>
     <div class="f"><label>Perfil</label><select name="papel"><option value="corretor">Corretor: vê só os próprios contatos e imóveis; não aprova</option><option value="gerente">Gerente: vê tudo e aprova imóveis</option><option value="administrador">Administrador: acesso total</option></select></div>
     <div class="f"><label>Senha inicial</label><input name="senha" type="text" minlength="6" placeholder="Mínimo 6 caracteres"><small class="dica">Passe a senha para a pessoa. Ela entra em ${esc(location.host||'')}/admin.html.</small></div>
+    <div class="pg-corr-box" style="border-top:1px solid var(--line);margin-top:6px;padding-top:14px">
+      <h3 style="margin-bottom:4px">Página do corretor no site</h3>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:12px">Foto, mini bio e redes sociais. Aparece em Sobre nós (Nossa equipe), numa página só dele e no fim dos artigos que ele escrever.</p>
+      <div class="perfil-ft"><span class="sem" id="eqImg">Foto</span><div><label class="btn b-linha" style="cursor:pointer">Escolher foto de rosto<input type="file" id="eqUp" accept="image/*" hidden></label><small class="dica" style="display:block;margin-top:6px">Foto vertical ou quadrada, com o rosto bem visível.</small></div></div>
+      <div class="g2" style="grid-template-columns:1fr 1fr;gap:12px"><div class="f"><label>Cargo</label><input id="eqCargo" placeholder="Corretor de imóveis"></div><div class="f"><label>CRECI</label><input id="eqCreci" placeholder="Ex.: 41.418-F"></div></div>
+      <div class="f"><label>Mini bio</label><textarea id="eqBio" rows="4" maxlength="900" placeholder="Quem é, há quanto tempo atua, regiões e tipo de imóvel em que é especialista."></textarea></div>
+      <h3 style="font-size:14px;font-weight:800;margin:6px 0 8px">Redes sociais</h3>
+      ${REDES_P.filter(r=>r[0]!=='whatsapp').map(([k,t,ph])=>`<div class="f"><label>${t}</label><input data-eqrd="${k}" placeholder="${ph}"></div>`).join('')}
+      <small class="dica" style="display:block;margin:-4px 0 10px">O botão "Falar comigo" da página usa o WhatsApp informado acima.</small>
+      <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 12px"><input type="checkbox" id="eqSite" checked style="width:20px;height:20px;accent-color:#b99b65"> Mostrar a página deste corretor no site</label>
+    </div>
     <p class="erro-eq" style="color:var(--err);font-weight:700;font-size:14px"></p>
     <button class="btn b-escuro" type="submit">Cadastrar</button></form></div></div>`;
+  $('#eqUp').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const u=await fotoQuadrada(f);$('#fEq').dataset.foto=u;$('#eqImg').outerHTML=`<img id="eqImg" src="${u}" alt="">`}catch(e){toast('Não foi possível ler essa imagem')}};
   $('#fEq').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const d=Object.fromEntries(f);if(!d.nome.trim()){$('.erro-eq').textContent='Informe o nome.';return}
     const b=$('#fEq button[type=submit]');b.disabled=true;b.textContent='Cadastrando...';const r=await Rei.cadastrarMembro(d);b.disabled=false;b.textContent='Cadastrar';
-    if(r.erro){$('.erro-eq').textContent=r.erro;return}toast(d.nome.trim()+' cadastrado',r.jaExistia?'Esse e-mail já tinha login: a senha dele continua a mesma.':'Já pode entrar no painel com o e-mail e a senha.');equipeTela()};
+    if(r.erro){$('.erro-eq').textContent=r.erro;return}
+    const email=String(d.email||'').trim().toLowerCase();const pf={cargo:$('#eqCargo').value.trim(),creci:$('#eqCreci').value.trim(),bio:$('#eqBio').value.trim(),whatsapp:String(d.telefone||'').trim(),noSite:$('#eqSite').checked,slug:slugUnico(d.nome.trim(),email)};
+    $$('[data-eqrd]').forEach(i=>{pf[i.dataset.eqrd]=i.value.trim()});const fm=$('#fEq');if(fm&&fm.dataset.foto)pf.foto=fm.dataset.foto;
+    const tem=pf.bio||pf.foto||pf.cargo||pf.creci||REDES_P.some(([k])=>k!=='whatsapp'&&pf[k]);
+    if(tem||pf.noSite){const r2=await Rei.atualizarMembro(email,{perfil:pf});if(r2&&r2.erro)toast('Cadastrado, mas a página não foi salva',r2.erro)}
+    toast(d.nome.trim()+' cadastrado',r.jaExistia?'Esse e-mail já tinha login: a senha dele continua a mesma.':'Já pode entrar no painel com o e-mail e a senha.');equipeTela()};
+  $$('[data-pf]').forEach(b=>b.onclick=()=>perfilMembro((db().equipe||[]).find(x=>x.email===b.dataset.pf)));
   $$('[data-pp]').forEach(s=>s.onchange=async()=>{const r=await Rei.atualizarMembro(s.dataset.pp,{papel:s.value});toast(r.erro?r.erro:'Perfil atualizado');equipeTela()});
   $$('[data-at]').forEach(b=>b.onclick=async()=>{const m=(db().equipe||[]).find(x=>x.email===b.dataset.at);const r=await Rei.atualizarMembro(m.email,{ativo:m.ativo===false});toast(r.erro?r.erro:(m.ativo===false?'Acesso reativado':'Acesso desativado'));equipeTela()});
+}
+const REDES_P=[['instagram','Instagram','@usuario ou link'],['facebook','Facebook','link da página'],['linkedin','LinkedIn','link do perfil'],['tiktok','TikTok','@usuario'],['youtube','YouTube','link do canal'],['whatsapp','WhatsApp (botão "Falar comigo")','(47) 90000-0000']];
+function fotoQuadrada(file,M=720){return new Promise((ok,er)=>{const im=new Image();im.onerror=er;im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=URL.createObjectURL(file)})}
+function slugUnico(nome,email){const base=slugify(nome||email.split('@')[0])||'corretor';let s=base,i=2;while((db().equipe||[]).some(m=>m.email!==email&&m.perfil&&m.perfil.slug===s))s=base+'-'+i++;return s}
+function perfilMembro(m){
+  if(!m)return;const p=Object.assign({},m.perfil||{});
+  modalForm('Perfil de '+esc((m.nome||m.email).split(' ')[0]),`<p style="font-size:13.5px;color:var(--muted);margin-bottom:14px">Monta a página do corretor no site, com foto, mini bio e redes sociais. A foto também aparece no fim dos artigos que ele escrever.</p>
+    <div class="perfil-ft">${p.foto?`<img id="pfImg" src="${esc(p.foto)}" alt="">`:`<span class="sem" id="pfImg">${esc(ini(m.nome||m.email))}</span>`}<div><label class="btn b-linha" style="cursor:pointer">Escolher foto de rosto<input type="file" id="pfUp" accept="image/*" hidden></label><small class="dica" style="display:block;margin-top:6px">Foto vertical ou quadrada, com o rosto bem visível.</small></div></div>
+    <div class="g2" style="grid-template-columns:1fr 1fr;gap:12px"><div class="f"><label>Cargo</label><input id="pfCargo" value="${esc(p.cargo||'')}" placeholder="Corretor de imóveis"></div><div class="f"><label>CRECI</label><input id="pfCreci" value="${esc(p.creci||'')}" placeholder="Ex.: 41.418-F"></div></div>
+    <div class="f"><label>Mini bio</label><textarea id="pfBio" rows="5" maxlength="900" placeholder="Quem é, há quanto tempo atua, regiões e tipo de imóvel em que é especialista.">${esc(p.bio||'')}</textarea></div>
+    <h3 style="font-size:14px;font-weight:800;margin:6px 0 8px">Redes sociais</h3>
+    ${REDES_P.map(([k,t,ph])=>`<div class="f"><label>${t}</label><input data-rd="${k}" value="${esc(p[k]||'')}" placeholder="${ph}"></div>`).join('')}
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 4px"><input type="checkbox" id="pfSite" ${p.noSite?'checked':''} style="width:20px;height:20px;accent-color:#b99b65"> Mostrar a página deste corretor no site</label>
+    <small class="dica" style="display:block;margin-bottom:12px">Ela aparece em Sobre nós (Nossa equipe) e no fim dos artigos dele.</small>
+    <p class="erro-pf" style="color:var(--err);font-weight:700;font-size:14px"></p>`,
+  d=>{const np=Object.assign({},p,{cargo:$('#pfCargo',d).value.trim(),creci:$('#pfCreci',d).value.trim(),bio:$('#pfBio',d).value.trim(),noSite:$('#pfSite',d).checked,slug:p.slug||slugUnico(m.nome,m.email)});
+    $$('[data-rd]',d).forEach(i=>{np[i.dataset.rd]=i.value.trim()});if(d.dataset.foto)np.foto=d.dataset.foto;
+    const b=$('#ok',d);b.disabled=true;b.textContent='Salvando...';
+    Rei.atualizarMembro(m.email,{perfil:np}).then(r=>{if(r&&r.erro){b.disabled=false;b.textContent='Salvar';$('.erro-pf',d).textContent=r.erro;return}
+      toast('Perfil salvo',np.noSite?'A página já aparece no site':'Página oculta no site');d.querySelector('.x').click();app()});
+    return 'espera'});
+  const d=[...document.querySelectorAll('.drawer')].pop();
+  $('#pfUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.foto=await fotoQuadrada(f);const im=$('#pfImg',d);if(im.tagName==='IMG')im.src=d.dataset.foto;else im.outerHTML=`<img id="pfImg" src="${d.dataset.foto}" alt="">`}catch(e){toast('Não foi possível ler essa imagem')}};
 }
 function app(){
   R.innerHTML=`<div class="mob-top"><img src="logo-claro.png" alt=""><button id="abrirSide">${ic.menu}</button></div><div class="app"><aside class="side" id="side"><div class="lg"><img src="logo-claro.png" alt="Rei dos Imóveis"></div>
@@ -324,7 +384,7 @@ function app(){
   $('#abrirSide').onclick=()=>$('#side').classList.toggle('on');
   if(!abas().some(a=>a[0]===S.aba))S.aba='painel';
   ({painel,contatos,imoveis:imoveisTela,emp:empTela,materiais,blog,news,cfg:config,equipe:equipeTela})[S.aba]();
-  document.title=(novos()?`(${novos()}) `:'')+'Painel | Rei dos Imóveis';
+  window.__tituloPainel=(novos()?`(${novos()}) `:'')+'Painel | Rei dos Imóveis';
 }
 function avisoNotif(){
   if(!('Notification' in window)||Notification.permission==='granted')return'';
@@ -349,25 +409,98 @@ function painel(){
 }
 function listaLeads(L){
   if(!L.length)return`<div class="vazio"><b>Nenhum contato ainda</b>Quando alguém preencher um formulário no site, aparece aqui na hora.</div>`;
-  return `<div class="lista">${L.map(l=>`<div class="item" data-lead="${l.id}"><div class="av ${l.status==='novo'?'novo':''}">${esc(ini(l.nome))}</div><div style="min-width:0"><b>${esc(l.nome)}</b> <span class="tag tipo">${esc(TIPOS[l.tipo]||l.tipo)}</span><span class="s">${esc(l.empreendimento||l.material||l.regiao||l.email||'')}${l.objetivo?' · '+esc(l.objetivo):''}${l.faixa?' · '+esc(l.faixa):''}${gestor()&&(db().equipe||[]).length?' · '+(l.corretor?'👤 '+esc(nomeDe(l.corretor)):'sem corretor'):''}</span></div><div class="dir"><span class="tag t-${l.status}">${STATUS[l.status]}</span><br>${quando(l.criado_em)}</div></div>`).join('')}</div>`;
+  return `<div class="lista">${L.map(l=>`<div class="item" data-lead="${l.id}"><div class="av ${l.status==='novo'?'novo':''}">${esc(ini(l.nome))}</div><div style="min-width:0"><b>${esc(l.nome)}</b> <span class="tag tipo">${esc(TIPOS[l.tipo]||l.tipo)}</span>${l.origem?`<span class="tag org">#${esc(l.origem)}</span>`:''}<span class="s">${esc(l.empreendimento||l.material||l.regiao||l.email||l.telefone||'')}${l.objetivo?' · '+esc(l.objetivo):''}${l.faixa?' · '+esc(l.faixa):''}${gestor()&&(db().equipe||[]).length?' · '+(l.corretor?'👤 '+esc(nomeDe(l.corretor)):'sem corretor'):''}</span></div><div class="dir"><span class="tag t-${l.status}">${STATUS[l.status]}</span><br>${quando(l.criado_em)}</div></div>`).join('')}</div>`;
 }
 function ligarItens(){$$('[data-lead]').forEach(i=>i.onclick=()=>abrirLead(i.dataset.lead))}
+function filtraLeads(semStatus){const f=S.filtro;return db().leads.filter(l=>l.tipo!=='newsletter'&&(semStatus||!f.status||l.status===f.status)&&(!f.tipo||l.tipo===f.tipo)&&(!f.emp||l.empreendimento===f.emp)&&(!f.tag||l.origem===f.tag)&&(!f.q||[l.nome,l.email,l.telefone,l.empreendimento,l.cidade,l.origem].join(' ').toLowerCase().includes(f.q.toLowerCase())))}
 function contatos(){
-  const f=S.filtro;const emps=[...new Set(db().leads.map(l=>l.empreendimento).filter(Boolean))].sort();
-  const L=db().leads.filter(l=>l.tipo!=='newsletter'&&(!f.status||l.status===f.status)&&(!f.tipo||l.tipo===f.tipo)&&(!f.emp||l.empreendimento===f.emp)&&(!f.q||[l.nome,l.email,l.telefone,l.empreendimento,l.cidade].join(' ').toLowerCase().includes(f.q.toLowerCase())));
-  $('#main').innerHTML=`<div class="top"><div><h1>Contatos</h1><div class="sub">Tudo o que os clientes enviam pelo site chega aqui.</div></div><div class="acoes"><button class="btn b-linha" id="csv">Exportar planilha (CSV)</button></div></div>
+  const f=S.filtro;f.vista=f.vista||'lista';const emps=[...new Set(db().leads.map(l=>l.empreendimento).filter(Boolean))].sort();const tags=[...new Set(db().leads.map(l=>l.origem).filter(Boolean))].sort();
+  const funil=f.vista==='funil';const L=filtraLeads(funil);
+  $('#main').innerHTML=`<div class="top"><div><h1>Contatos</h1><div class="sub">${funil?'Arraste os cartões entre as colunas para mudar a etapa do funil.':'Tudo o que os clientes enviam pelo site chega aqui.'}</div></div><div class="acoes"><div class="vis"><button data-vis="lista" class="${funil?'':'on'}">Lista</button><button data-vis="funil" class="${funil?'on':''}">Funil</button></div>${gestor()?'<button class="btn b-ouro" id="imp">Importar planilha</button>':''}<button class="btn b-linha" id="csv">Exportar (CSV)</button></div></div>
   ${avisoNotif()}
-  <div class="filtros">${[['','Todos'],...Object.entries(STATUS)].map(([k,t])=>`<button class="pill ${f.status===k?'on':''}" data-st="${k}">${t}${k==='novo'&&novos()?' · '+novos():''}</button>`).join('')}</div>
-  <div class="filtros"><input id="q" placeholder="Buscar por nome, e-mail, telefone..." value="${esc(f.q)}"><select id="ft"><option value="">Todas as origens</option>${Object.entries(TIPOS).filter(([k])=>k!=='newsletter').map(([k,t])=>`<option value="${k}" ${f.tipo===k?'selected':''}>${t}</option>`).join('')}</select><select id="fe"><option value="">Todos os empreendimentos</option>${emps.map(e=>`<option ${f.emp===e?'selected':''}>${esc(e)}</option>`).join('')}</select></div>
-  <div class="card">${listaLeads(L)}</div>`;
-  ligarAviso();ligarItens();
+  ${funil?'':`<div class="filtros">${[['','Todos'],...Object.entries(STATUS)].map(([k,t])=>`<button class="pill ${f.status===k?'on':''}" data-st="${k}">${t}${k==='novo'&&novos()?' · '+novos():''}</button>`).join('')}</div>`}
+  <div class="filtros"><input id="q" placeholder="Buscar por nome, e-mail, telefone, tag..." value="${esc(f.q)}"><select id="ft"><option value="">Todas as origens</option>${Object.entries(TIPOS).filter(([k])=>k!=='newsletter').map(([k,t])=>`<option value="${k}" ${f.tipo===k?'selected':''}>${t}</option>`).join('')}</select>${tags.length?`<select id="fg"><option value="">Todas as tags</option>${tags.map(t=>`<option ${f.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`:''}<select id="fe"><option value="">Todos os empreendimentos</option>${emps.map(e=>`<option ${f.emp===e?'selected':''}>${esc(e)}</option>`).join('')}</select></div>
+  ${funil?quadroFunil(L):`<div class="card">${listaLeads(L)}</div>`}`;
+  ligarAviso();ligarItens();if(funil)ligarFunil();
+  $$('[data-vis]').forEach(b=>b.onclick=()=>{f.vista=b.dataset.vis;contatos()});
   $$('[data-st]').forEach(b=>b.onclick=()=>{f.status=b.dataset.st;contatos()});
   $('#q').oninput=e=>{f.q=e.target.value;const p=e.target.selectionStart;contatos();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
-  $('#ft').onchange=e=>{f.tipo=e.target.value;contatos()};$('#fe').onchange=e=>{f.emp=e.target.value;contatos()};
+  $('#ft').onchange=e=>{f.tipo=e.target.value;contatos()};$('#fe').onchange=e=>{f.emp=e.target.value;contatos()};const fg=$('#fg');if(fg)fg.onchange=e=>{f.tag=e.target.value;contatos()};
   $('#csv').onclick=()=>baixarCSV(L,'contatos-rei-dos-imoveis.csv');
+  const ib=$('#imp');if(ib)ib.onclick=importarTela;
+}
+function quadroFunil(L){
+  return `<div class="funil">${Object.entries(STATUS).map(([k,t])=>{const C=L.filter(l=>(STATUS[l.status]?l.status:'novo')===k);return `<div class="fcol" data-col="${k}"><h4><span class="tag t-${k}">${t}</span><em>${C.length}</em></h4>
+    ${C.slice(0,150).map(l=>`<div class="fcard" draggable="true" data-fc="${l.id}"><b>${esc(l.nome||'Sem nome')}</b><small>${esc(l.empreendimento||l.telefone||l.email||TIPOS[l.tipo]||'')}</small><small>${l.origem?'#'+esc(l.origem)+' · ':''}${quando(l.criado_em)}${gestor()&&l.corretor?' · '+esc(nomeDe(l.corretor).split(' ')[0]):''}</small>
+      <select class="mv" data-mv="${l.id}" aria-label="Mover para">${Object.entries(STATUS).map(([k2,t2])=>`<option value="${k2}" ${k2===k?'selected':''}>${t2}</option>`).join('')}</select></div>`).join('')}${C.length>150?`<small style="color:var(--muted);padding:4px">+ ${C.length-150} (use a busca)</small>`:''}</div>`}).join('')}</div>`;
+}
+function ligarFunil(){
+  let arr=null;
+  $$('.fcard').forEach(c=>{c.ondragstart=e=>{arr=c.dataset.fc;c.classList.add('arr');e.dataTransfer.setData('text/plain',arr);e.dataTransfer.effectAllowed='move'};c.ondragend=()=>c.classList.remove('arr');
+    c.onclick=e=>{if(e.target.closest('select'))return;abrirLead(c.dataset.fc)}});
+  $$('.fcol').forEach(col=>{col.ondragover=e=>{e.preventDefault();col.classList.add('over')};col.ondragleave=()=>col.classList.remove('over');
+    col.ondrop=e=>{e.preventDefault();col.classList.remove('over');const id=e.dataTransfer.getData('text/plain')||arr;const l=db().leads.find(x=>x.id===id);if(!l||l.status===col.dataset.col)return;moverLead(l,col.dataset.col)}});
+  $$('[data-mv]').forEach(s=>{s.onclick=e=>e.stopPropagation();s.onchange=()=>{const l=db().leads.find(x=>x.id===s.dataset.mv);if(l)moverLead(l,s.value)}});
+}
+function moverLead(l,st){const de=STATUS[l.status]||'Lead';l.notas=(l.notas||[]).concat({t:'Etapa: '+de+' → '+STATUS[st],em:new Date().toISOString()});Rei.atualizarLead(l.id,{status:st,lido:true,notas:l.notas});toast('Movido para '+STATUS[st],l.nome);contatos()}
+
+/* ===== importar contatos por planilha ===== */
+const COLS_IMP=[['nome','Contato'],['telefone','Telefone/Celular'],['email','E-mail'],['origem','Origem (tag)']];
+let XLSXp=null;
+function carregaXLSX(){if(window.XLSX)return Promise.resolve(window.XLSX);if(XLSXp)return XLSXp;XLSXp=new Promise((ok,er)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';sc.onload=()=>ok(window.XLSX);sc.onerror=()=>{XLSXp=null;er(new Error('xlsx'))};document.head.append(sc)});return XLSXp}
+async function baixarModelo(){
+  const linhas=[COLS_IMP.map(c=>c[1]),['Maria Souza','(47) 99999-1234','maria@email.com','Feira de imóveis'],['João Pereira','47988887777','','Instagram']];
+  try{const X=await carregaXLSX();const ws=X.utils.aoa_to_sheet(linhas);ws['!cols']=[{wch:28},{wch:20},{wch:30},{wch:22}];const wb=X.utils.book_new();X.utils.book_append_sheet(wb,ws,'Contatos');X.writeFile(wb,'modelo-contatos-rei-dos-imoveis.xlsx')}
+  catch(e){const csv=linhas.map(r=>r.map(v=>`"${v}"`).join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download='modelo-contatos-rei-dos-imoveis.csv';a.click()}
+}
+const normCab=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+function colunaDe(t){t=normCab(t);if(!t)return null;if(/^(contato|nome|cliente|lead)/.test(t))return 'nome';if(/(telefone|celular|whats|fone|tel)/.test(t))return 'telefone';if(/mail/.test(t))return 'email';if(/(origem|tag|fonte|canal|campanha)/.test(t))return 'origem';return null}
+function lerLinhasCSV(txt){const l0=txt.split('\n')[0];const sep=(l0.match(/;/g)||[]).length>=(l0.match(/,/g)||[]).length?';':',';const out=[];let lin=[],cel='',asp=false;for(let i=0;i<txt.length;i++){const c=txt[i];if(asp){if(c==='"'){if(txt[i+1]==='"'){cel+='"';i++}else asp=false}else cel+=c}else if(c==='"')asp=true;else if(c===sep){lin.push(cel);cel=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&txt[i+1]==='\n')i++;lin.push(cel);out.push(lin);lin=[];cel=''}else cel+=c}if(cel||lin.length){lin.push(cel);out.push(lin)}return out}
+async function lerPlanilha(file){
+  if(/\.(csv|txt)$/i.test(file.name)){let t=await file.text();t=t.replace(/^﻿/,'');return lerLinhasCSV(t)}
+  const X=await carregaXLSX();const wb=X.read(await file.arrayBuffer(),{type:'array'});const ws=wb.Sheets[wb.SheetNames[0]];return X.utils.sheet_to_json(ws,{header:1,raw:false,defval:''});
+}
+function montarImport(linhas){
+  linhas=linhas.filter(r=>r&&r.some(v=>String(v??'').trim()));if(!linhas.length)return{ok:[],dup:[],inv:[]};
+  let mapa=linhas[0].map(colunaDe);let corpo=linhas.slice(1),desloc=2;
+  if(!mapa.includes('nome')&&!mapa.includes('telefone')&&!mapa.includes('email')){mapa=['nome','telefone','email','origem'];corpo=linhas;desloc=1}
+  const jaTel=new Set(db().leads.map(l=>dig(l.telefone)).filter(x=>x.length>=8)),jaMail=new Set(db().leads.map(l=>String(l.email||'').toLowerCase()).filter(Boolean));
+  const ok=[],dup=[],inv=[];
+  corpo.forEach((r,i)=>{const d={};mapa.forEach((k,j)=>{if(k&&!d[k])d[k]=String(r[j]??'').trim()});
+    d.email=(d.email||'').toLowerCase();const t=dig(d.telefone);
+    if(d.email&&!/^\S+@\S+\.\S+$/.test(d.email))d.email='';
+    const linha=i+desloc;
+    if(!d.nome&&!t&&!d.email)return;
+    if(!d.nome||(!t&&!d.email)){inv.push(Object.assign({linha,motivo:!d.nome?'sem nome':'sem telefone e sem e-mail'},d));return}
+    if((t.length>=8&&jaTel.has(t))||(d.email&&jaMail.has(d.email))){dup.push(Object.assign({linha},d));return}
+    if(t.length>=8)jaTel.add(t);if(d.email)jaMail.add(d.email);
+    ok.push({tipo:'importado',nome:d.nome,telefone:d.telefone||'',email:d.email||'',origem:d.origem||'',pagina:'Importação de planilha',importado_por:quem(),importado_em:new Date().toISOString()})});
+  return{ok,dup,inv};
+}
+function importarTela(){
+  modalForm('Importar contatos',`<p class="passos-imp">A planilha precisa ter estas colunas: <b>Contato</b>, <b>Telefone/Celular</b>, <b>E-mail</b> e <b>Origem (tag)</b>. Aceita Excel (.xlsx) ou CSV. Contatos que já existem (mesmo telefone ou e-mail) são ignorados, e os novos entram no funil na etapa Lead.</p>
+    <button type="button" class="btn b-linha" id="modelo" style="width:100%;margin-bottom:12px">⬇ Baixar planilha modelo</button>
+    <label class="btn b-ouro" style="cursor:pointer;width:100%">⬆ Escolher planilha<input type="file" id="arqImp" accept=".xlsx,.xls,.csv" hidden></label>
+    <div class="f" style="margin-top:14px"><label>Tag para todos (opcional)</label><input id="tagImp" placeholder="Usada quando a linha não tiver origem"></div>
+    <div id="prevImp"></div>`,
+  d=>{const r=d._imp;if(!r||!r.ok.length){toast('Escolha uma planilha com contatos novos');return false}
+    const tg=$('#tagImp',d).value.trim();const lista=r.ok.map(x=>Object.assign({},x,{origem:x.origem||tg}));
+    const b=$('#ok',d);b.disabled=true;b.textContent='Importando '+lista.length+'...';
+    Rei.importarLeads(lista).then(res=>{conhecidos=new Set(db().leads.map(l=>l.id));toast(res.erro?'Importação parou no meio':'Contatos importados',res.erro?(res.n+' importados. '+res.erro):(lista.length+' contato'+(lista.length===1?'':'s')+' no funil, na etapa Lead'));d.querySelector('.x').click();S.aba='contatos';app()});
+    return 'espera'});
+  const d=[...document.querySelectorAll('.drawer')].pop();
+  $('#ok',d).textContent='Importar';
+  $('#modelo',d).onclick=baixarModelo;
+  $('#arqImp',d).onchange=async ev=>{const file=ev.target.files[0];if(!file)return;const pv=$('#prevImp',d);pv.innerHTML='<p style="margin-top:12px;color:var(--muted)">Lendo a planilha...</p>';
+    try{const r=montarImport(await lerPlanilha(file));d._imp=r;
+      pv.innerHTML=`<div class="imp-res"><div><b style="color:var(--ok)">${r.ok.length}</b><small>novos</small></div><div><b>${r.dup.length}</b><small>já existiam</small></div><div><b style="color:var(--err)">${r.inv.length}</b><small>com problema</small></div></div>
+      ${r.ok.length?`<div class="imp-tab"><table class="tabela"><thead><tr>${COLS_IMP.map(c=>`<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${r.ok.slice(0,50).map(x=>`<tr><td>${esc(x.nome)}</td><td>${esc(x.telefone)}</td><td>${esc(x.email)}</td><td>${esc(x.origem)}</td></tr>`).join('')}</tbody></table></div>${r.ok.length>50?`<small style="color:var(--muted)">Mostrando 50 de ${r.ok.length}.</small>`:''}`:''}
+      ${r.inv.length?`<p style="font-size:13px;color:var(--err);margin-top:10px">${r.inv.slice(0,8).map(x=>`Linha ${x.linha}: ${x.motivo}`).join('<br>')}${r.inv.length>8?'<br>...':''}</p>`:''}`;
+      $('#ok',d).textContent=r.ok.length?`Importar ${r.ok.length} contato${r.ok.length===1?'':'s'}`:'Importar';
+    }catch(e){d._imp=null;pv.innerHTML='<p style="margin-top:12px;color:var(--err);font-weight:700">Não foi possível ler esse arquivo. Salve como .xlsx ou .csv e tente de novo.</p>'}};
 }
 function baixarCSV(L,nome){
-  const cols=['criado_em','status','tipo','nome','email','telefone','cidade','empreendimento','tipologia','material','objetivo','faixa','regiao','horario','mensagem'];
+  const cols=['criado_em','status','tipo','origem','nome','email','telefone','cidade','empreendimento','tipologia','material','objetivo','faixa','regiao','horario','mensagem'];
   const csv=[cols.join(';')].concat(L.map(l=>cols.map(c=>`"${String(c==='tipo'?(TIPOS[l.tipo]||l.tipo):c==='status'?STATUS[l.status]:l[c]??'').replace(/"/g,'""')}"`).join(';'))).join('\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=nome;a.click();
 }
@@ -576,7 +709,7 @@ function empTela(){
   const conta={};db().leads.forEach(l=>{if(l.slug)conta[l.slug]=(conta[l.slug]||0)+1});
   $('#main').innerHTML=`<div class="top"><div><h1>Lançamentos parceiros</h1><div class="sub">Os empreendimentos que já estavam no site. Clique em Editar para mudar nome, textos, fase, valor e foto de capa.</div></div></div>
   <div class="card" style="padding:8px 16px;overflow-x:auto"><table class="tabela"><thead><tr><th></th><th>Empreendimento</th><th>Fase</th><th>A partir de</th><th>Destaque</th><th>No site</th><th>Pedidos</th><th></th></tr></thead><tbody>
-  ${EMP.filter(e0=>!Rei.empOverride(e0.slug).excluido).map(e0=>{const o=Rei.empOverride(e0.slug);const e=Object.assign({},e0,o);const at=o.ativo!==false;return`<tr><td><img src="${esc(e.capa)}" alt=""></td><td><b>${esc(e.nome)}</b><br><small style="color:var(--muted)">${esc(e.local)}</small></td>
+  ${EMP.filter(e0=>!Rei.empOverride(e0.slug).excluido).map(e0=>{const o=Rei.empOverride(e0.slug);const e=Object.assign({},e0,o);const at=o.ativo!==false;return`<tr><td><img src="${esc(e.capa)}" alt=""></td><td><b>${esc(e.nome)}</b>${(Rei.empInterno&&(Rei.empInterno(e0.slug).obs||Rei.empInterno(e0.slug).valores))?'<span class="nota-int" title="Tem observações ou valores de uso interno">🔒 interno</span>':''}<br><small style="color:var(--muted)">${esc(e.local)}</small></td>
   <td><select data-est="${e.slug}">${ESTAGIOS.map(s=>`<option ${e.estagio===s?'selected':''}>${s}</option>`).join('')}</select></td>
   <td><input data-preco="${e.slug}" placeholder="Ex.: R$ 1,2 mi" value="${esc(o.aPartirDe||'')}"></td>
   <td><input type="radio" name="dest" data-dest="${e.slug}" ${db().config.destaque===e.slug?'checked':''} style="width:20px;height:20px;accent-color:#b99b65"></td>
@@ -596,9 +729,16 @@ function empTela(){
       <div class="f"><label>Texto de abertura da página</label><textarea id="pRes" rows="4">${esc(e.resumo||'')}</textarea></div>
       <div class="f"><label>Tipo</label><select id="pTipo">${['Apartamento','Casa','Lote','Uso misto','Comercial'].map(t=>`<option ${e.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
       <div class="f"><label>A partir de</label><input id="pPreco" value="${esc(o.aPartirDe||'')}" placeholder="Ex.: R$ 1,2 mi"></div>
+      <div class="interno"><h4>🔒 Uso interno · não aparece no site</h4>
+        <div class="f"><label>Valores</label><textarea id="pIVal" rows="3" placeholder="Ex.: tabela de vendas, comissão, valores negociados">${esc((Rei.empInterno?Rei.empInterno(e0.slug):{}).valores||'')}</textarea></div>
+        <div class="f" style="margin-bottom:0"><label>Observações</label><textarea id="pIObs" rows="4" placeholder="Ex.: contato na incorporadora, condições especiais, unidades reservadas">${esc((Rei.empInterno?Rei.empInterno(e0.slug):{}).obs||'')}</textarea></div>
+        ${(Rei.empInterno&&Rei.empInterno(e0.slug).em)?`<small class="dica" style="display:block;margin-top:8px">Última edição: ${esc(nomeDe(Rei.empInterno(e0.slug).por))} em ${dataHora(Rei.empInterno(e0.slug).em)}</small>`:''}</div>
       ${seletorImg(e.capa,'pImg')}<div class="f"><label>Ou enviar outra foto de capa</label><input type="file" id="pUp" accept="image/*"></div>
       ${o.capa||o.nome||o.resumo?'<button type="button" class="btn b-linha" id="pVolta" style="margin-bottom:10px">Voltar aos textos originais</button>':''}`,
-    d=>{const mud={nome:$('#pNome',d).value.trim()||e0.nome,local:$('#pLocal',d).value.trim(),resumoCard:$('#pCard',d).value.trim(),titulo:$('#pTit',d).value.trim(),resumo:$('#pRes',d).value.trim(),tipo:$('#pTipo',d).value,aPartirDe:$('#pPreco',d).value.trim(),capa:d.dataset.capa||$('#pImg',d).value};mud.bg=mud.capa;Rei.setEmp(e0.slug,mud);toast('Empreendimento atualizado','Já aparece assim no site')});
+    d=>{const mud={nome:$('#pNome',d).value.trim()||e0.nome,local:$('#pLocal',d).value.trim(),resumoCard:$('#pCard',d).value.trim(),titulo:$('#pTit',d).value.trim(),resumo:$('#pRes',d).value.trim(),tipo:$('#pTipo',d).value,aPartirDe:$('#pPreco',d).value.trim(),capa:d.dataset.capa||$('#pImg',d).value};mud.bg=mud.capa;Rei.setEmp(e0.slug,mud);
+      const iv=$('#pIVal',d).value.trim(),io=$('#pIObs',d).value.trim(),ant=Rei.empInterno?Rei.empInterno(e0.slug):{};
+      if(Rei.setEmpInterno&&(iv!==(ant.valores||'')||io!==(ant.obs||'')))Rei.setEmpInterno(e0.slug,{valores:iv,obs:io,por:quem(),em:new Date().toISOString()});
+      toast('Empreendimento atualizado','Já aparece assim no site')});
     const d=$('.drawer:last-of-type')||document.querySelector('.drawer');
     const up=$('#pUp',d);if(up)up.onchange=async ev=>{const f=ev.target.files[0];if(!f)return;d.dataset.capa=await comprimir(f);$('#pImgP',d).src=d.dataset.capa};
     const pv=$('#pVolta',d);if(pv)pv.onclick=()=>{['nome','local','resumoCard','titulo','resumo','tipo','capa','bg'].forEach(k=>delete db().emp[e0.slug][k]);Rei.setEmp(e0.slug,{});toast('Textos originais de volta');d.querySelector('.x').click()};
@@ -614,7 +754,7 @@ function modalForm(titulo,corpo,salvar,excluir){
   ov.onclick=fecha;$('.x',d).onclick=fecha;document.body.append(ov,d);requestAnimationFrame(()=>{ov.classList.add('on');d.classList.add('on')});
   $$('select[id$="Img"]',d).forEach(s=>s.onchange=()=>{delete d.dataset.capa;$('#'+s.id+'P',d).src=s.value});
   $$('[data-up]',d).forEach(inp=>inp.onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.capa=await comprimir(f);$('#'+inp.dataset.up+'P',d).src=d.dataset.capa;toast('Imagem carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}});
-  $('#ok',d).onclick=()=>{if(salvar(d)!==false){fecha();app()}};if(excluir)$('#exc',d).onclick=e=>{const b=e.currentTarget;if(b.dataset.c){excluir();fecha();app()}else{b.dataset.c=1;b.textContent='Clique de novo para excluir'}};
+  $('#ok',d).onclick=()=>{const r=salvar(d);if(r==='espera')return;if(r!==false){fecha();app()}};if(excluir)$('#exc',d).onclick=e=>{const b=e.currentTarget;if(b.dataset.c){excluir();fecha();app()}else{b.dataset.c=1;b.textContent='Clique de novo para excluir'}};
 }
 function materiais(){
   const M=db().materiais;
@@ -630,10 +770,22 @@ function blog(){
   $('#main').innerHTML=`<div class="top"><div><h1>Blog</h1><div class="sub">Publique artigos no site. Use ## no começo da linha para criar um subtítulo.</div></div><div class="acoes"><button class="btn b-ouro" id="novo">Novo artigo</button></div></div>
   <div class="grid-c">${P.map(p=>`<div class="card cpost" data-p="${p.id}" style="cursor:pointer"><img src="${esc(p.capa)}" alt=""><div class="in"><small>${esc(p.categoria)} · ${new Date(p.data+'T12:00').toLocaleDateString('pt-BR')}</small><b>${esc(p.titulo)}</b><small>${esc(p.resumo)}</small></div></div>`).join('')}</div>`;
   const edita=p=>{const novo=!p;p=p||{id:Rei.uid(),data:new Date().toISOString().slice(0,10),categoria:'Mercado imobiliário',capa:IMGS[0],corpo:[]};
-    modalForm(novo?'Novo artigo':'Editar artigo',`<div class="f"><label>Título</label><input id="pt" value="${esc(p.titulo||'')}"></div><div class="f"><label>Categoria</label><input id="pc" value="${esc(p.categoria)}" list="cats"><datalist id="cats"><option>Mercado imobiliário</option><option>Guia do comprador</option><option>Investimento imobiliário</option></datalist></div><div class="f"><label>Data</label><input type="date" id="pd" value="${esc(p.data)}"></div><div class="f"><label>Resumo (aparece no card)</label><textarea id="pr" style="min-height:80px">${esc(p.resumo||'')}</textarea></div>${seletorImg(p.capa,'pImg',1)}<div class="f"><label>Texto do artigo (um parágrafo por linha; ## para subtítulo)</label><textarea id="pb" style="min-height:260px">${esc((p.corpo||[]).join('\n\n'))}</textarea></div>`,
-    d=>{const t=$('#pt',d).value.trim();if(!t){toast('Informe o título');return false}Rei.salvarPost(Object.assign(p,{titulo:t,slug:p.slug||slugify(t),categoria:$('#pc',d).value.trim()||'Mercado imobiliário',data:$('#pd',d).value||p.data,resumo:$('#pr',d).value.trim(),capa:d.dataset.capa||$('#pImg',d).value,corpo:$('#pb',d).value.split(/\n+/).map(x=>x.trim()).filter(Boolean)}));toast('Artigo publicado')},novo?null:()=>Rei.excluirPost(p.id))};
+    modalForm(novo?'Novo artigo':'Editar artigo',`<div class="f"><label>Título</label><input id="pt" value="${esc(p.titulo||'')}"></div><div class="f"><label>Categoria</label><input id="pc" value="${esc(p.categoria)}" list="cats"><datalist id="cats"><option>Mercado imobiliário</option><option>Guia do comprador</option><option>Investimento imobiliário</option></datalist></div><div class="f"><label>Data</label><input type="date" id="pd" value="${esc(p.data)}"></div>
+    <div class="f"><label>Autor do artigo</label><select id="pa">${autoresOpts(p)}</select><small class="dica" id="paDica" style="display:block;margin-top:6px"></small></div>
+    <div id="paOutro" hidden><div class="f"><label>Nome do autor</label><input id="paNome" value="${esc(p.autor&&!p.autor.email?p.autor.nome||'':'')}"></div><div class="f"><label>Cargo (opcional)</label><input id="paCargo" value="${esc(p.autor&&!p.autor.email?p.autor.cargo||'':'')}" placeholder="Ex.: Consultora de investimentos"></div>
+      <div class="perfil-ft">${p.autor&&!p.autor.email&&p.autor.foto?`<img id="paImg" src="${esc(p.autor.foto)}" alt="">`:'<span class="sem" id="paImg">?</span>'}<label class="btn b-linha" style="cursor:pointer">Foto de rosto do autor<input type="file" id="paUp" accept="image/*" hidden></label></div></div><div class="f"><label>Resumo (aparece no card)</label><textarea id="pr" style="min-height:80px">${esc(p.resumo||'')}</textarea></div>${seletorImg(p.capa,'pImg',1)}<div class="f"><label>Texto do artigo (um parágrafo por linha; ## para subtítulo)</label><textarea id="pb" style="min-height:260px">${esc((p.corpo||[]).join('\n\n'))}</textarea></div>`,
+    d=>{const t=$('#pt',d).value.trim();if(!t){toast('Informe o título');return false}const au=autorEscolhido(d,p);if(au===false)return false;Rei.salvarPost(Object.assign(p,{autor:au,titulo:t,slug:p.slug||slugify(t),categoria:$('#pc',d).value.trim()||'Mercado imobiliário',data:$('#pd',d).value||p.data,resumo:$('#pr',d).value.trim(),capa:d.dataset.capa||$('#pImg',d).value,corpo:$('#pb',d).value.split(/\n+/).map(x=>x.trim()).filter(Boolean)}));toast('Artigo publicado')},novo?null:()=>Rei.excluirPost(p.id));ligarAutor([...document.querySelectorAll('.drawer')].pop())};
   $('#novo').onclick=()=>edita();$$('[data-p]').forEach(c=>c.onclick=()=>edita(P.find(x=>x.id===c.dataset.p)));
 }
+function membrosAutores(){return (db().equipe||[]).filter(m=>m.ativo!==false)}
+function autoresOpts(p){const a=p.autor||{};const sel=a.email||(a.nome?'__outro':(membrosAutores().some(m=>m.email===quem())?quem():''));
+  return `<option value="" ${sel===''?'selected':''}>${esc((db().config.corretor==='Ciro'?'Ciro Garcia':db().config.corretor)||'Rei dos Imóveis')} (padrão do site)</option>${membrosAutores().map(m=>`<option value="${esc(m.email)}" ${sel===m.email?'selected':''}>${esc(m.nome||m.email)}</option>`).join('')}<option value="__outro" ${sel==='__outro'?'selected':''}>Outro autor (digitar)</option>`}
+function autorEscolhido(d,p){const v=$('#pa',d).value;if(!v)return null;
+  if(v==='__outro'){const n=$('#paNome',d).value.trim();if(!n){toast('Informe o nome do autor');return false}return{nome:n,cargo:$('#paCargo',d).value.trim(),foto:d.dataset.autorFoto||(p.autor&&!p.autor.email?p.autor.foto:'')||''}}
+  const m=membrosAutores().find(x=>x.email===v)||{};const pf=m.perfil||{};return{email:v,slug:pf.slug||'',nome:m.nome||v,cargo:[pf.cargo,pf.creci?'CRECI '+pf.creci:''].filter(Boolean).join(' · '),foto:pf.foto||''}}
+function ligarAutor(d){const s=$('#pa',d);if(!s)return;const at=()=>{const v=s.value;$('#paOutro',d).hidden=v!=='__outro';const m=membrosAutores().find(x=>x.email===v);
+    $('#paDica',d).textContent=v===''?'Usa o nome e a foto das Configurações.':v==='__outro'?'':m&&m.perfil&&m.perfil.foto?'A foto e o nome vêm do perfil em Equipe.':'Esse membro ainda não tem foto. Cadastre em Equipe → Perfil.'};
+  s.onchange=at;at();const up=$('#paUp',d);if(up)up.onchange=async ev=>{const f=ev.target.files[0];if(!f)return;d.dataset.autorFoto=await fotoQuadrada(f,480);const im=$('#paImg',d);if(im.tagName==='IMG')im.src=d.dataset.autorFoto;else im.outerHTML=`<img id="paImg" src="${d.dataset.autorFoto}" alt="">`}}
 function news(){
   const L=db().leads.filter(l=>l.tipo==='newsletter');
   $('#main').innerHTML=`<div class="top"><div><h1>Newsletter</h1><div class="sub">${L.length} inscrito${L.length===1?'':'s'} para receber novidades por e-mail.</div></div><div class="acoes"><button class="btn b-linha" id="csv">Exportar (CSV)</button></div></div>
