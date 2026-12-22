@@ -134,7 +134,10 @@
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(fim, () => { velho(txt); fim(); }); else { velho(txt); fim(); }
   }
   function velho(t) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) {} a.remove(); }
-  function urlAtual() { return location.href; }
+  // link limpo para compartilhar imóveis cadastrados: /imovel/<nome-do-empreendimento> (gera a prévia com foto no WhatsApp)
+  const slugify = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const linkLimpo = (e) => location.origin + '/imovel/' + (slugify(e.cad.titulo) || slugify(e.codigo));
+  function urlAtual() { const r = location.hash.match(/^#\/imovel\/(i-[\w-]+)/); const e = r && achar(r[1]); return e && e.modelo === 'cad' ? linkLimpo(e) : location.href; }
   /* ---------- corretores (equipe com página no site) ---------- */
   const corretores = () => (Rei.db.corretores || []).filter((c) => c.slug && c.nome);
   const acharCorretor = (slug) => corretores().find((c) => c.slug === slug);
@@ -373,12 +376,12 @@
           ${m.video ? `<div class="cad-desc"><h2>Vídeo</h2><div class="cad-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId(m.video))}" title="Vídeo do imóvel" allowfullscreen loading="lazy"></iframe></div></div>` : ''}
         </div>
         <aside class="cad-lado"><div class="cad-preco"><span>${pv.rot}</span><b>${pv.val}</b>${ag ? `<a class="cad-ver-un" href="#unidades" data-ir-un>Ver ${ag.total === 1 ? 'a planta' : 'as ' + ag.total + ' plantas e unidades'}</a>` : ''}${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
-          <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
+          <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a><button class="cad-compart" data-compart>${I.share} Compartilhar este imóvel</button></div>
           ${htmlForm({ titulo: 'Quero mais informações', dica: 'Deixe seus dados e a assessoria fala com você.', tipo: 'contato', botao: 'Enviar' })}</aside>
       </div></div></section>` + secUnidades(e) + conhecaTambem(e);
   }
   const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [, String(u).trim()])[1];
-  function ligarCad(e) { const F = (e.cad.fotos || []).length ? e.cad.fotos : [e.capa]; $$('.cad-gal [data-g]').forEach((b) => b.addEventListener('click', () => lightbox(F.map((src) => ({ src, legenda: e.nome })), +b.dataset.g))); ligarForms(APP, { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug }); ligarUnidades(e); $$('[data-ir-un]', APP).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); $('#unidades')?.scrollIntoView({ behavior: 'smooth' }); })); }
+  function ligarCad(e) { const F = (e.cad.fotos || []).length ? e.cad.fotos : [e.capa]; $$('.cad-gal [data-g]').forEach((b) => b.addEventListener('click', () => lightbox(F.map((src) => ({ src, legenda: e.nome })), +b.dataset.g))); ligarForms(APP, { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug }); ligarUnidades(e); $$('[data-compart]', APP).forEach((b) => b.addEventListener('click', () => { const u = linkLimpo(e); if (navigator.share) navigator.share({ title: e.nome + ' · Rei dos Imóveis', url: u }).catch(() => {}); else copiar(u, 'Link copiado para compartilhar'); })); $$('[data-ir-un]', APP).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); $('#unidades')?.scrollIntoView({ behavior: 'smooth' }); })); }
   function retrato() {
     const c = cfg();
     return `<div class="retrato">${c.foto ? `<img class="foto" src="${esc(c.foto)}" alt="${esc(c.corretor)}">` : `<img class="emblema" src="coroa.png" alt="">`}

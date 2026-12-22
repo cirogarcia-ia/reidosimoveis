@@ -1,1 +1,9 @@
-{"rewrites":[{"source":"/img/:arquivo","destination":"/:arquivo"}]}
+{
+  "rewrites": [
+    { "source": "/img/:arquivo", "destination": "/:arquivo" },
+    { "source": "/imovel/:slug", "destination": "/api/imovel?slug=:slug" }
+  ],
+  "functions": {
+    "api/imovel.js": { "includeFiles": "{index.html,config.js}", "maxDuration": 10 }
+  }
+}
