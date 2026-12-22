@@ -554,7 +554,7 @@ const CAMPOS=[
  ['cidade','Cidade','sel:CIDADES_IM',0,'loc'],['bairro','Bairro','txt',0,'loc'],['endereco','Endereço (aparece no site)','txt',0,'loc'],
  ['area','Área privativa (m²)','num',0,'car'],['areaTotal','Área total (m²)','num',0,'car'],['quartos','Dormitórios','int',0,'car'],['suites','Suítes','int',0,'car'],['banheiros','Banheiros','int',0,'car'],['vagas','Vagas','int',0,'car'],['andar','Andar','txt',0,'car'],['posicaoSolar','Posição solar','txt',0,'car'],
  ['valor','Valor de venda (R$)','moeda',0,'val'],['condominio','Condomínio (R$/mês)','moeda',0,'val'],['iptu','IPTU (R$/ano)','moeda',0,'val'],['condicoes','Condições de pagamento','area',0,'val'],
- ['resumo','Chamada curta para o card','txt',0,'desc'],['descricao','Descrição','area',0,'desc'],['video','Vídeo do YouTube (link)','txt',0,'desc'],['hotsite','Link do material completo (hotsite)','url',0,'desc']
+ ['resumo','Chamada curta (card e topo da página)','txt',0,'desc'],['selo1','Selo de destaque 1 (opcional)','txt',0,'desc'],['selo2','Selo de destaque 2 (opcional)','txt',0,'desc'],['selo3','Selo de destaque 3 (opcional)','txt',0,'desc'],['descricao','Descrição','area',0,'desc'],['diferenciais','Diferenciais (opcional, um por linha)','area',0,'desc'],['video','Vídeo do YouTube (link)','txt',0,'desc'],['hotsite','Link do material completo (hotsite)','url',0,'desc']
 ];
 /* link externo (hotsite DWV etc.): só http(s); completa https:// se faltar. Devolve '' se vazio, null se inválido */
 function urlValida(v){v=String(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v.replace(/^\/+/,'');try{const u=new URL(v);if(!/^https?:$/.test(u.protocol)||!/\./.test(u.hostname)||/\s/.test(v))return null;return u.href}catch(e){return null}}

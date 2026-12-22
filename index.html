@@ -737,6 +737,52 @@ h1,h2,h3{letter-spacing:.01em}
 .carregando i{display:block;width:140px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:200% 100%;animation:carBarra 1.4s linear infinite}
 @keyframes carPulso{50%{opacity:.45;transform:scale(.94)}}@keyframes carBarra{from{background-position:100% 0}to{background-position:-100% 0}}
 @media (prefers-reduced-motion:reduce){.carregando img,.carregando i{animation:none}}
+/* página premium dos imóveis do painel */
+.cad-hero .migalha{color:rgba(255,255,255,.7);margin-bottom:22px}.cad-hero .migalha a:hover{color:var(--gold2)}.cad-hero .migalha span{color:#fff}
+.cad-hero h1{font-size:clamp(46px,7vw,96px)}
+.cad-hero .chips-h span:first-child{background:rgba(255,255,255,.06);color:#fff;border-color:rgba(214,190,142,.7)}
+.cad-hero .chips-h span::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--gold);margin-right:8px;vertical-align:2px}
+.cad-hero-loc{margin-top:14px;font-size:13.5px;letter-spacing:.06em;color:#cfc6b6}
+.cad-hero .nums{margin:26px 0 8px}.cad-hero .nums dd{font-size:30px}
+.cad-hero-preco{padding-left:34px;border-left:1px solid rgba(214,190,142,.45)}.cad-hero-preco dt{color:var(--gold2)}
+.cad-hero .cad-material-m{margin-top:18px;color:#fff;background:rgba(255,255,255,.06);border-color:rgba(214,190,142,.6)}
+.cad-barra .wrap{justify-content:space-between;gap:16px;overflow:visible}
+.cad-barra-sec{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;min-width:0;flex:1}.cad-barra-sec::-webkit-scrollbar{display:none}
+.cad-barra-com{display:flex;align-items:center;gap:10px;flex:none}
+.cad-barra-preco{display:flex;flex-direction:column;line-height:1.15;text-align:right;margin-right:4px}
+.cad-barra-preco small{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold3);font-weight:700}
+.cad-barra-preco b{font-family:var(--serif);font-weight:500;font-size:19px;white-space:nowrap}
+.cad-barra .btn{height:40px;padding:0 16px;font-size:13px;margin:0}.cad-barra .btn-wa svg{width:16px;height:16px}
+.cad-barra-mat{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(187,155,99,.6);font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;transition:.2s}
+.cad-barra-mat svg{width:15px;height:15px;color:var(--gold3)}.cad-barra-mat:hover{border-color:var(--gold3);background:#fbf7ef}
+.cad-sobre .txt p.abre{font-family:var(--serif);font-size:23px;line-height:1.5;color:var(--ink)}
+.cad-barra-sec{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+.ficha-tec{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;margin-top:40px;border-top:1px solid var(--line)}
+.ficha-tec div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.ficha-tec dt{color:var(--muted)}.ficha-tec dd{font-weight:700;text-align:right}
+.cad-sobre .cad-lado{position:sticky;top:150px}
+.cad-cond{font-size:13.5px;color:#c9c1b2;margin-top:10px;white-space:pre-line}
+.cad-cod{font-size:13px;color:var(--muted);text-align:center;margin-top:12px}.cad-cod b{color:var(--ink);letter-spacing:.04em}
+.cad-video-g{margin-top:34px;max-width:1000px}
+.cad-mapa{margin-top:30px;border-radius:22px;overflow:hidden;border:1px solid var(--line);aspect-ratio:21/9;background:var(--cream)}
+.cad-mapa iframe{width:100%;height:100%;border:0;display:block}
+.cad-fixa{display:none}
+@media (max-width:900px){
+  .cad-barra-com{display:none}
+  .ficha-tec{grid-template-columns:1fr}
+  .cad-sobre .cad-lado{position:static}
+  .cad-hero-preco{padding-left:0;border-left:0}
+  .cad-mapa{aspect-ratio:4/3}
+  .cad-fixa{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:45;align-items:center;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(251,248,242,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);transform:translateY(110%);transition:transform .3s}
+  .cad-fixa.on{transform:none}
+  .cad-fixa span{display:flex;flex-direction:column;line-height:1.15;margin-right:auto;min-width:0}
+  .cad-fixa small{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold3);font-weight:700}
+  .cad-fixa b{font-family:var(--serif);font-weight:500;font-size:18px;white-space:nowrap}
+  .cad-fixa .btn{height:42px;padding:0 14px;font-size:13px;margin:0}.cad-fixa .btn-wa svg{width:16px;height:16px}
+}
+@media (max-width:900px){body:has(.cad-fixa) .rodape{padding-bottom:96px}
+}
+@media print{.cad-barra,.cad-fixa,.cad-mapa{display:none}}
 </style>
 </head>
 <body>
