@@ -170,18 +170,24 @@
 
   /* ---------- formulários ---------- */
   const opts = (arr, ph) => `<option value="">${ph || 'Selecione'}</option>` + arr.map((o) => `<option>${esc(o)}</option>`).join('');
-  function camposForm(tipo) {
+  // faixas de valor compatíveis com o preço do empreendimento (imóveis do painel)
+  function faixasPara(p) {
+    p = Number(p) || 0; if (p <= 5e6) return FAIXAS;
+    const L = p <= 10e6 ? ['Até R$ 3 milhões', 'Até R$ 5 milhões', 'De R$ 5 a 10 milhões', 'Acima de R$ 10 milhões'] : ['Até R$ 5 milhões', 'De R$ 5 a 10 milhões', 'De R$ 10 a 20 milhões', 'Acima de R$ 20 milhões'];
+    return L.concat('Prefiro conversar antes');
+  }
+  function camposForm(tipo, faixas) {
     const base = `<div class="cp-f"><label>Nome</label><input name="nome" autocomplete="name" required></div>
       <div class="g2"><div class="cp-f"><label>E-mail</label><input name="email" type="email" autocomplete="email" required></div>
       <div class="cp-f"><label>WhatsApp</label><input name="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" required></div></div>`;
     return base + `<div class="g2"><div class="cp-f"><label>Objetivo</label><select name="objetivo">${opts(OBJETIVOS)}</select></div>
-      <div class="cp-f"><label>Faixa de valor</label><select name="faixa">${opts(FAIXAS)}</select></div></div>
+      <div class="cp-f"><label>Faixa de valor</label><select name="faixa">${opts(faixas || FAIXAS)}</select></div></div>
       <div class="cp-f"><label>Observações (opcional)</label><textarea name="mensagem" placeholder="Conte o que você procura ou deixe sua dúvida"></textarea></div>`;
   }
-  function htmlForm({ titulo, dica, tipo, botao, campos }) {
+  function htmlForm({ titulo, dica, tipo, botao, campos, faixas }) {
     return `<form class="form js-form" data-tipo="${tipo}" novalidate>
       ${titulo ? `<h3>${titulo}</h3>` : ''}${dica ? `<p class="dica">${dica}</p>` : ''}
-      <div class="erro-f" hidden></div>${camposForm(campos)}
+      <div class="erro-f" hidden></div>${camposForm(campos, faixas)}
       <button class="btn btn-escuro" type="submit">${botao}</button>
       <p class="priv">Seus dados ficam só com a Rei dos Imóveis e não são compartilhados com terceiros.</p></form>`;
   }
@@ -205,9 +211,9 @@
       });
     });
   }
-  function abrirModal({ titulo, dica, tipo, botao, campos = 'curto', extra, ok, depois }) {
+  function abrirModal({ titulo, dica, tipo, botao, campos = 'curto', extra, ok, depois, faixas }) {
     const m = document.createElement('div'); m.className = 'modal';
-    m.innerHTML = htmlForm({ titulo, dica, tipo, botao, campos });
+    m.innerHTML = htmlForm({ titulo, dica, tipo, botao, campos, faixas });
     const f = $('form', m); f.insertAdjacentHTML('afterbegin', `<button type="button" class="x" aria-label="Fechar">${I.x}</button>`);
     if (ok) f.dataset.ok = ok; if (depois) f.dataset.depois = depois;
     document.body.appendChild(m); requestAnimationFrame(() => m.classList.add('on'));
@@ -396,7 +402,7 @@
     const fotos = F.map((src, i) => ({ src, legenda: m.titulo + (F.length > 1 ? ' · ' + (i + 1) : '') }));
     const yt = m.video ? ytId(m.video) : '';
     const temUn = itensPub(m).length, temDif = dif.length || lazer.length;
-    const sub = [['empreendimento', 'O empreendimento'], F.length > 1 && ['galeria', 'Galeria'], temDif && ['diferenciais', 'Diferenciais'], yt && ['video', 'Vídeo'], temUn && ['unidades', 'Plantas e unidades'], local && ['localizacao', 'Localização'], ['contato', 'Fale conosco']].filter(Boolean);
+    const sub = [['empreendimento', 'Sobre'], F.length > 1 && ['galeria', 'Galeria'], temDif && ['diferenciais', 'Diferenciais'], yt && ['video', 'Vídeo'], temUn && ['unidades', 'Plantas'], local && ['localizacao', 'Localização'], ['contato', 'Contato']].filter(Boolean);
     const btnMat = (cls) => material ? `<a class="${cls}" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : '';
     return `
     <section class="det-hero cad-hero"><img src="${esc(F[0])}" alt="${esc(m.titulo)}"><div class="wrap">
@@ -409,7 +415,7 @@
     </div></section>
     <nav class="subnav cad-barra"><div class="wrap"><div class="cad-barra-sec">${sub.map(([id, t], i) => `<a href="#sec-${id}" data-sub="${id}" class="${i ? '' : 'on'}">${t}</a>`).join('')}</div>
       <div class="cad-barra-com"><span class="cad-barra-preco"><small>${pv.rot}</small><b>${pv.val}</b></span>
-      ${material ? `<a class="cad-barra-mat" href="${esc(material)}" target="_blank" rel="noopener" title="Ver material completo e andamento da obra">${I.doc}<span>Material completo</span></a>` : ''}
+      ${material ? `<a class="cad-barra-mat" href="${esc(material)}" target="_blank" rel="noopener" title="Ver material completo e andamento da obra">${I.doc}<span>Material</span></a>` : ''}
       <button class="btn btn-borda" data-info>Quero informações</button><a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">${I.wa} WhatsApp</a></div></div></nav>
     <section class="det-sec" id="empreendimento"><div class="wrap sobre cad-sobre">
       <div class="txt" data-r><span class="kick">O empreendimento</span><h2 class="h2">${esc(m.titulo)}</h2>
@@ -423,7 +429,7 @@
     ${temDif ? `<section class="det-sec ${F.length > 1 ? '' : 'alt'}" id="diferenciais"><div class="wrap"><span class="kick">Diferenciais e lazer</span><h2 class="h2">O que faz dele <em>único</em></h2>
       ${dif.length && lazer.length ? `<div class="tabs"><button class="tab on" data-dl="dif">Diferenciais</button><button class="tab" data-dl="laz">Lazer</button></div>` : ''}
       <ul class="lista-dif" id="difLista">${(dif.length ? dif : lazer).map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></section>` : ''}
-    ${yt ? `<section class="det-sec alt" id="video"><div class="wrap"><span class="kick">Vídeo</span><h2 class="h2">Conheça por <em>dentro</em></h2><div class="cad-video cad-video-g"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="Vídeo do ${esc(m.titulo)}" allowfullscreen loading="lazy"></iframe></div></div></section>` : ''}
+    ${yt ? `<section class="det-sec alt" id="video"><div class="wrap"><span class="kick">Vídeo</span><h2 class="h2">Conheça por <em>dentro</em></h2><div class="cad-video-g"><div class="cad-video16"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}" title="Vídeo do ${esc(m.titulo)}" allowfullscreen loading="lazy"></iframe></div></div></div></section>` : ''}
     ${secUnidades(e)}
     ${local ? `<section class="det-sec" id="localizacao"><div class="wrap"><span class="kick">Localização</span><h2 class="h2">Onde <em>fica</em></h2><p class="lead" style="margin-top:14px">${esc(local)}</p>
       <div class="cad-mapa"><iframe src="https://www.google.com/maps?q=${encodeURIComponent(local)}&output=embed" title="Mapa: ${esc(m.titulo)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe></div>
@@ -432,17 +438,33 @@
     <div class="cad-fixa"><span><small>${pv.rot}</small><b>${pv.val}</b></span><button class="btn btn-borda" data-info>Informações</button><a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">${I.wa} WhatsApp</a></div>`;
   }
   const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [, String(u).trim()])[1];
+  // barra de âncoras dos imóveis do painel: fica logo abaixo do cabeçalho real e para cada seção abaixo das duas barras
+  const alturaFixas = () => { const t = $('.topo'), b = $('.cad-barra'); return (t ? t.getBoundingClientRect().height : 70) + (b ? b.getBoundingClientRect().height : 0); };
+  // mede pela seção (que não tem animação de entrada): o título começa no recuo superior dela
+  function irPara(id) { const el = document.getElementById(id); if (!el) return; const pad = parseFloat(getComputedStyle(el).paddingTop) || 0; window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY + Math.max(0, pad - 32) - alturaFixas()), behavior: 'smooth' }); }
+  function ligarBarraCad() {
+    const barra = $('.cad-barra', APP), t = $('.topo'); if (!barra) return;
+    const ajusta = () => { if (t) barra.style.top = Math.round(t.getBoundingClientRect().height) + 'px'; };
+    ajusta(); let raf = 0; const agenda = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; ajusta(); }); };
+    addEventListener('scroll', agenda, { passive: true }); addEventListener('resize', agenda); t && t.addEventListener('transitionend', ajusta);
+    observadores.push({ disconnect() { removeEventListener('scroll', agenda); removeEventListener('resize', agenda); t && t.removeEventListener('transitionend', ajusta); } });
+    const links = $$('[data-sub]', barra);
+    links.forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); irPara(a.dataset.sub); }));
+    const marca = () => { const lim = alturaFixas() + 40; let atual = links[0]; links.forEach((a) => { const el = document.getElementById(a.dataset.sub); if (el && el.getBoundingClientRect().top <= lim) atual = a; }); links.forEach((a) => a.classList.toggle('on', a === atual)); };
+    let raf2 = 0; const agenda2 = () => { if (!raf2) raf2 = requestAnimationFrame(() => { raf2 = 0; marca(); }); };
+    addEventListener('scroll', agenda2, { passive: true }); observadores.push({ disconnect() { removeEventListener('scroll', agenda2); } }); marca();
+  }
   function ligarCad(e) {
     const m = e.cad, F = (m.fotos || []).length ? m.fotos : [e.capa];
     ligarGaleria(F.map((src, i) => ({ src, legenda: m.titulo + (F.length > 1 ? ' · ' + (i + 1) : '') })), APP);
     ligarForms(APP, { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug });
     ligarUnidades(e);
-    $$('[data-info]', APP).forEach((b) => b.addEventListener('click', () => abrirModal({ titulo: 'Quero informações: ' + esc(e.nome), dica: 'Tabela atualizada, unidades disponíveis, condições e visita. Deixe seus dados e a Rei dos Imóveis fala com você.', tipo: 'contato', botao: 'Enviar', extra: { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug } })));
+    $$('[data-info]', APP).forEach((b) => b.addEventListener('click', () => abrirModal({ titulo: 'Quero informações: ' + esc(e.nome), dica: 'Tabela atualizada, unidades disponíveis, condições e visita. Deixe seus dados e a Rei dos Imóveis fala com você.', tipo: 'contato', botao: 'Enviar', faixas: faixasPara((e.ag && e.ag.min) || m.valor), extra: { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug } })));
     $$('[data-compart]', APP).forEach((b) => b.addEventListener('click', () => { const u = linkLimpo(e); if (navigator.share) navigator.share({ title: e.nome + ' · Rei dos Imóveis', url: u }).catch(() => {}); else copiar(u, 'Link copiado para compartilhar'); }));
-    $$('[data-ir-un]', APP).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const el = $('#unidades'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 128, behavior: 'smooth' }); }));
+    $$('[data-ir-un]', APP).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); irPara('unidades'); }));
     const { dif, lazer } = cadDetalhes(m), lista = { dif, laz: lazer };
     $$('[data-dl]', APP).forEach((b) => (b.onclick = () => { $('#difLista').innerHTML = lista[b.dataset.dl].map((x) => `<li>${esc(x)}</li>`).join(''); $$('[data-dl]', APP).forEach((x) => x.classList.toggle('on', x === b)); }));
-    ligarSubnav();
+    ligarBarraCad();
     // barra fixa do celular: aparece depois do topo
     const fixa = $('.cad-fixa', APP), hero = $('.cad-hero', APP);
     if (fixa && hero) { const ob = new IntersectionObserver(([en]) => fixa.classList.toggle('on', !en.isIntersecting), { threshold: 0.05 }); ob.observe(hero); observadores.push(ob); }
@@ -610,7 +632,7 @@
       <div data-r><span class="kick">Fale com a Rei dos Imóveis</span><h2 class="h2">Quer saber mais sobre o <em>${esc(e.nome)}</em>?</h2>
       <p class="lead" style="margin-top:16px">Tabela atualizada, unidades disponíveis, condições de pagamento e visita. Deixe seus dados e a gente prepara a conversa certa antes de falar com você.</p>
       <div class="passos"><div class="passo"><i>${I.ok.replace('<svg', '<svg width="22" height="22"')}</i><div><b>Tabela e disponibilidade</b><span>As unidades e condições do momento.</span></div></div><div class="passo"><i>${I.ok.replace('<svg', '<svg width="22" height="22"')}</i><div><b>Atendimento sem compromisso</b><span>Tire todas as suas dúvidas antes de decidir.</span></div></div></div></div>
-      <div data-r>${htmlForm({ titulo: 'Fale com a gente sobre o ' + esc(e.nome), dica: 'Os campos de objetivo e faixa de valor nos ajudam a preparar o atendimento certo.', tipo: 'contato', botao: 'Quero conversar sobre o ' + esc(e.nome), campos: 'completo' })}</div>
+      <div data-r>${htmlForm({ titulo: 'Fale com a gente sobre o ' + esc(e.nome), dica: 'Os campos de objetivo e faixa de valor nos ajudam a preparar o atendimento certo.', tipo: 'contato', botao: 'Quero conversar sobre o ' + esc(e.nome), campos: 'completo', faixas: e.modelo === 'cad' ? faixasPara((e.ag && e.ag.min) || e.cad.valor) : undefined })}</div>
     </div></section>`;
   }
   function conhecaTambem(e) {

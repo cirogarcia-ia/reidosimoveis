@@ -756,7 +756,7 @@ h1,h2,h3{letter-spacing:.01em}
 .cad-barra-mat{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;border:1px solid rgba(187,155,99,.6);font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;transition:.2s}
 .cad-barra-mat svg{width:15px;height:15px;color:var(--gold3)}.cad-barra-mat:hover{border-color:var(--gold3);background:#fbf7ef}
 .cad-sobre .txt p.abre{font-family:var(--serif);font-size:23px;line-height:1.5;color:var(--ink)}
-.cad-barra-sec{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent);padding-right:24px}
+
 .ficha-tec{display:grid;grid-template-columns:1fr 1fr;column-gap:36px;margin-top:40px;border-top:1px solid var(--line)}
 .ficha-tec div{display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14.5px}
 .ficha-tec dt{color:var(--muted)}.ficha-tec dd{font-weight:700;text-align:right}
@@ -783,6 +783,14 @@ h1,h2,h3{letter-spacing:.01em}
 @media (max-width:900px){body:has(.cad-fixa) .rodape{padding-bottom:96px}
 }
 @media print{.cad-barra,.cad-fixa,.cad-mapa{display:none}}
+/* barra de âncoras: tudo visível, sem rolagem lateral */
+.cad-barra .wrap{flex-wrap:wrap;height:auto;min-height:62px;overflow:visible;padding-top:9px;padding-bottom:9px;row-gap:8px}
+.cad-barra-sec{flex-wrap:wrap;overflow:visible;flex:1 1 auto;gap:2px}
+.cad-barra-sec a{padding:8px 12px;font-size:13.5px}
+.cad-barra-com{margin-left:auto}
+.cad-video16{position:relative;width:100%;height:0;padding-top:56.25%;border-radius:18px;overflow:hidden;background:#000}
+.cad-video16 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media (max-width:900px){.cad-barra .wrap{padding-top:8px;padding-bottom:8px}.cad-barra-sec{justify-content:center;gap:4px 2px}.cad-barra-sec a{padding:6px 10px;font-size:12.5px}}
 </style>
 </head>
 <body>
