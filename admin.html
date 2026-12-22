@@ -255,6 +255,21 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .toast{pointer-events:none}
 .add-item{display:flex;gap:8px;margin-top:10px;max-width:520px}.add-item input{flex:1;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:#fff}
 .emp-exc{color:var(--err);font-size:13px;font-weight:700;background:none;border:0;cursor:pointer;padding:6px}.emp-exc.c{background:var(--errbg);border-radius:8px}
+/* tipologias e unidades */
+.it-lista{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.it-row{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px;background:#fff}
+.it-row.oc{background:#faf8f4}.it-row.oc .it-tx b{color:var(--muted)}
+.it-row .it-ft{width:64px;height:48px;border-radius:8px;background:var(--paper);overflow:hidden;display:grid;place-items:center;font-size:10.5px;color:var(--muted);text-align:center}
+.it-row .it-ft img{width:100%;height:100%;object-fit:cover}
+.it-tx{min-width:0}.it-tx b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.it-tx small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it-st{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-right:4px}
+.it-st.d-disponivel{background:var(--okbg);color:var(--ok)}.it-st.d-reservada{background:var(--warnbg);color:var(--warn)}.it-st.d-vendida{background:var(--errbg);color:var(--err)}.it-st.d-bloqueada{background:#ece9e3;color:#5b554b}.it-st.oc{background:#ece9e3;color:#5b554b}
+.it-bts{display:flex;gap:4px}.it-bts button{width:32px;height:32px;border-radius:9px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:14px;display:grid;place-items:center}.it-bts button:hover:not([disabled]){border-color:var(--gold)}.it-bts button[disabled]{opacity:.35}.it-bts button.c{background:var(--errbg);border-color:var(--err);color:var(--err);width:auto;padding:0 8px;font-size:12px}
+.mot.mot-it{width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;padding:22px 22px 16px}
+.mot-it .cf-campos{grid-template-columns:1fr 1fr 1fr}.mot-it .larga{grid-column:1/-1}
+.mot-it .f input,.mot-it .f select,.mot-it .f textarea{width:100%}
+.it-planta{display:flex;gap:14px;align-items:center;margin-bottom:12px}.it-planta .pv{width:150px;height:110px;border-radius:12px;background:var(--paper);border:1.5px dashed var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--muted);flex:none}.it-planta .pv img{width:100%;height:100%;object-fit:contain;background:#fff}
+@media (max-width:640px){.mot-it .cf-campos{grid-template-columns:1fr 1fr}.it-row{grid-template-columns:52px 1fr}.it-row .it-ft{width:52px;height:40px}.it-bts{grid-column:1/-1;justify-content:flex-end}}
 </style>
 </head>
 <body>
@@ -567,7 +582,7 @@ function imoveisTela(){
   <div class="est-tabs">${[['','Todos',all.length],...Object.entries(ESTADOS).map(([k,[n]])=>[k,n,cont[k]||0])].map(([k,n,q])=>`<button data-et="${k}" class="${IMF.est===k?'on':''}">${n} <b>${q}</b></button>`).join('')}</div>
   ${all.length?`<div class="filtros"><input id="imQ" placeholder="Buscar por título, código, bairro..." value="${esc(IMF.busca)}"><select id="imC"><option value="">Todas as cidades</option>${CIDADES_IM.map(c=>`<option ${IMF.cid===c?'selected':''}>${c}</option>`).join('')}</select></div>
   <div class="im-lista">${L.map(m=>{const [en,ec]=ESTADOS[m.estado];const pend=['rascunho_ia','conferencia'].includes(m.estado)?pendencias(m).length:0;return `<div class="im-card"><div class="ft">${m.fotos[0]?`<img src="${esc(m.fotos[0])}" alt="" referrerpolicy="no-referrer">`:''}<span class="cod">${esc(m.codigo)}</span><span class="st ${ec}">${en}</span></div>
-    <div class="tx"><b>${esc(m.titulo||'Sem título')}</b><small>${esc([m.bairro,m.cidade].filter(Boolean).join(' · '))}</small><span class="pr">${m.valor?brlA(m.valor):'Valor a definir'}</span><span class="sp">${pend?`<em class="pend">${pend} pendência${pend>1?'s':''} na conferência</em>`:[m.area&&m.area+' m²',m.quartos&&m.quartos+' dorm.',m.vagas&&m.vagas+' vagas'].filter(Boolean).join(' · ')}${m.disp!=='disponivel'?' · '+DISPON.find(d=>d[0]===m.disp)[1]:''}</span></div>
+    <div class="tx"><b>${esc(m.titulo||'Sem título')}</b><small>${esc([m.bairro,m.cidade].filter(Boolean).join(' · '))}</small><span class="pr">${(()=>{const vs=(m.itens||[]).filter(i=>(i.disp||'disponivel')==='disponivel'&&i.valor).map(i=>+i.valor);return vs.length?'a partir de '+brlA(Math.min(...vs)):m.valor?brlA(m.valor):'Valor a definir'})()}</span><span class="sp">${pend?`<em class="pend">${pend} pendência${pend>1?'s':''} na conferência</em>`:[m.area&&m.area+' m²',m.quartos&&m.quartos+' dorm.',m.vagas&&m.vagas+' vagas'].filter(Boolean).join(' · ')}${m.disp!=='disponivel'?' · '+DISPON.find(d=>d[0]===m.disp)[1]:''}</span>${(m.itens||[]).length?`<span class="sp" style="color:var(--gold3);font-weight:700">${itensDisponiveis(m)} de ${m.itens.length} unidade${m.itens.length===1?'':'s'}/tipologia${m.itens.length===1?'':'s'} disponíve${itensDisponiveis(m)===1?'l':'is'}</span>`:''}</div>
     <div class="ac"><button class="btn b-escuro" data-ed="${m.id}">Abrir ficha</button>${m.estado==='publicado'?`<a class="btn b-linha" href="index.html#/imovel/i-${m.id}" target="_blank">Ver no site ↗</a>`:''}</div></div>`}).join('')||'<p style="color:var(--muted)">Nenhum imóvel com esses filtros.</p>'}</div>`
   :`<div class="vazio-im"><h3>Nenhum imóvel cadastrado ainda</h3><p>Cadastre o primeiro imóvel com fotos, valores e características. Ele só aparece no site depois de aprovado.</p><button class="btn b-ouro" id="manual2">+ Cadastrar imóvel</button></div>`}`;
   const novoIm=()=>{const m=normaliza({codigo:Rei.proximoCodigo(),estado:'conferencia',tipo:'Apartamento',situacao:'Lançamento',cidade:'Balneário Camboriú',autor:quem(),origem:{tipo:'manual'}});m.hist.push({de:'',para:'conferencia',autor:quem(),em:agoraI(),motivo:'Cadastro manual'});Rei.salvarImovel(m);ficha(m)};
@@ -627,6 +642,46 @@ function exemploIA(){
     area:{valor:null,confianca:'baixa',origem:'metragem em faixa no folder, sem unidade definida'},valor:{valor:null,confianca:'baixa',origem:'tabela de vendas não enviada'},descricao:{valor:[e.resumo,...(e.secoes||[]).slice(0,2).map(s=>s.texto)].filter(Boolean).join('\n\n'),confianca:'media',origem:'textos da apresentação, p. 3 e 4'},
     resumo:{valor:e.resumoCard,confianca:'alta',origem:'apresentação, p. 1'}},caracteristicas:[],fotos:[e.capa,...(e.fotos||[]).map(f=>f.src)].filter(Boolean).slice(0,8)};
   const m=deIA(j,{tipo:'exemplo',link:'',arquivos:['Exemplo montado com os dados do '+e.nome+' (já publicados no site)']},[]);m.exemplo=true;return m}
+/* ---------- tipologias e unidades do empreendimento ---------- */
+const ITEM_DISP=[['disponivel','Disponível'],['reservada','Reservada'],['vendida','Vendida'],['bloqueada','Bloqueada']];
+const ITEM_TIPOS=[['tipologia','Tipologia (planta)'],['unidade','Unidade específica']];
+const ITEM_CAMPOS=[['nome','Nome da tipologia ou unidade','txt','larga'],['tipoItem','Tipo do item','sel:tipos'],['disp','Disponibilidade','sel:disp'],['visivel','Mostrar no site','bool'],
+ ['area','Área privativa (m²)','num'],['areaTotal','Área total (m²)','num'],['quartos','Dormitórios','int'],['suites','Suítes','int'],['banheiros','Banheiros','int'],['vagas','Vagas','int'],
+ ['torre','Torre (opcional)','txt'],['andar','Andar (opcional)','txt'],['unidade','Nº da unidade (opcional)','txt'],['posicaoSolar','Posição solar','txt'],['valor','Valor (R$)','moeda'],['aPartir','Valor "a partir de"','bool'],
+ ['condicoes','Condições de pagamento próprias (opcional)','area','larga'],['obs','Observações internas (não aparecem no site)','area','larga']];
+const itemDisp=k=>(ITEM_DISP.find(d=>d[0]===k)||ITEM_DISP[0])[1];
+function itemResumo(it){return[it.tipoItem==='unidade'&&[it.torre&&'Torre '+it.torre,it.unidade&&'Unid. '+it.unidade,it.andar&&it.andar+'º andar'].filter(Boolean).join(' · '),it.area&&String(it.area).replace('.',',')+' m²',it.suites&&it.suites+(it.suites==1?' suíte':' suítes'),it.quartos&&!it.suites&&it.quartos+' dorm.',it.vagas&&it.vagas+(it.vagas==1?' vaga':' vagas'),it.valor?(it.aPartir?'a partir de ':'')+brlA(it.valor):'valor sob consulta'].filter(Boolean).join(' · ')}
+const itemNome=it=>it.nome||(it.tipoItem==='unidade'&&it.unidade?'Unidade '+it.unidade:'Sem nome');
+function itensDisponiveis(m){return(m.itens||[]).filter(i=>(i.disp||'disponivel')==='disponivel').length}
+function secItensHtml(m,editavel){const L=m.itens||[];
+  return `<section class="ed-sec" id="f_itens"><h2>Tipologias e unidades <span class="dica" style="font-size:13px;font-weight:500;margin:0">${L.length?L.length+' cadastrad'+(L.length===1?'o':'os')+' · '+itensDisponiveis(m)+' disponíve'+(itensDisponiveis(m)===1?'l':'is'):'opcional'}</span></h2>
+  <p class="dica" style="margin:-8px 0 12px">Plantas e unidades deste empreendimento, cada uma com seu valor. Aparecem no site só quando o empreendimento está publicado. Vendidas, bloqueadas e ocultas não aparecem.</p>
+  <div class="it-lista">${L.map((it,i)=>`<div class="it-row ${it.visivel===false?'oc':''}"><div class="it-ft">${it.planta?`<img src="${esc(it.planta)}" alt="" referrerpolicy="no-referrer">`:'sem planta'}</div>
+    <div class="it-tx"><b>${esc(itemNome(it))}</b><small><span class="it-st d-${esc(it.disp||'disponivel')}">${itemDisp(it.disp)}</span>${it.visivel===false?'<span class="it-st oc">Oculto no site</span>':''}${esc(itemResumo(it))}</small></div>
+    ${editavel?`<div class="it-bts"><button type="button" data-itmv="${i}" data-d="-1" ${i?'':'disabled'} aria-label="Subir">↑</button><button type="button" data-itmv="${i}" data-d="1" ${i<L.length-1?'':'disabled'} aria-label="Descer">↓</button><button type="button" data-ited="${i}" aria-label="Editar">✎</button><button type="button" data-itdup="${i}" aria-label="Duplicar" title="Duplicar">⧉</button><button type="button" data-itrm="${i}" aria-label="Excluir">✕</button></div>`:''}</div>`).join('')||'<p class="dica">Nenhuma tipologia ou unidade cadastrada. Sem itens, o site usa a área, as características e o valor únicos da ficha.</p>'}</div>
+  ${editavel?'<button type="button" class="btn b-linha" id="itNovo" style="margin-bottom:12px">+ Adicionar tipologia ou unidade</button>':''}</section>`}
+function editarItem(it0,salvar){
+  const it=Object.assign({tipoItem:'tipologia',disp:'disponivel',visivel:true,aPartir:false},it0);
+  const ov=document.createElement('div');ov.className='ov on';const d=document.createElement('div');d.className='mot mot-it';
+  const val=(k,t)=>{const v=it[k];if(v==null)return'';if(t==='moeda')return Number(v).toLocaleString('pt-BR');return String(v)};
+  const campo=([k,l,t,cl])=>{let inp;if(t==='sel:tipos'||t==='sel:disp')inp=`<select data-ik="${k}">${(t==='sel:tipos'?ITEM_TIPOS:ITEM_DISP).map(([v,n])=>`<option value="${v}" ${it[k]===v?'selected':''}>${n}</option>`).join('')}</select>`;
+    else if(t==='bool')inp=`<label class="chk1"><input type="checkbox" data-ik="${k}" ${it[k]?'checked':''}> ${k==='visivel'?'Mostrar este item no site':'Exibir "a partir de"'}</label>`;
+    else if(t==='area')inp=`<textarea data-ik="${k}" rows="2">${esc(it[k]||'')}</textarea>`;
+    else inp=`<input data-ik="${k}" ${['num','moeda','int'].includes(t)?'inputmode="decimal"':''} value="${esc(val(k,t))}">`;
+    return `<div class="f ${cl||''}"><label>${l}</label>${inp}</div>`};
+  d.innerHTML=`<h3>${it0&&it0.id?'Editar':'Nova'} tipologia ou unidade</h3><p class="dica" style="margin:0 0 12px">Torre, andar e número da unidade são opcionais: deixe em branco para uma tipologia genérica com valor "a partir de".</p>
+    <div class="it-planta"><div class="pv" id="itPv">${it.planta?`<img src="${esc(it.planta)}" alt="Planta">`:'Sem planta'}</div><div><label class="btn b-linha" style="cursor:pointer">Escolher imagem da planta<input type="file" id="itArq" accept="image/*" hidden></label>${it.planta?'<button type="button" class="emp-exc" id="itSemPl">Remover planta</button>':''}<small class="dica">JPG, PNG ou WebP. A imagem é reduzida antes de enviar.</small></div></div>
+    <div class="cf-campos">${ITEM_CAMPOS.map(campo).join('')}</div><div class="erro-it" style="color:var(--err);font-size:13px;font-weight:700;min-height:18px"></div>
+    <div class="bts"><button type="button" class="btn b-linha" id="itNao">Cancelar</button><button type="button" class="btn b-escuro" id="itSim">Salvar item</button></div>`;
+  document.body.append(ov,d);const fecha=()=>{ov.remove();d.remove()};
+  $('#itNao',d).onclick=fecha;ov.onclick=fecha;setTimeout(()=>$('[data-ik=nome]',d).focus(),50);
+  const pv=()=>{$('#itPv',d).innerHTML=it.planta?`<img src="${esc(it.planta)}" alt="Planta">`:'Sem planta'};
+  $('#itArq',d).onchange=async e=>{const f=e.target.files[0];if(!f||!/^image\//.test(f.type))return;try{it.planta=await comprimir(f);pv()}catch(er){toast('Não foi possível ler a imagem')}};
+  const sp=$('#itSemPl',d);if(sp)sp.onclick=()=>{it.planta=null;pv();sp.remove()};
+  $('#itSim',d).onclick=()=>{$$('[data-ik]',d).forEach(el=>{const k=el.dataset.ik,t=(ITEM_CAMPOS.find(c=>c[0]===k)||[])[2];let v;if(t==='bool')v=el.checked;else{v=el.value.trim();if(['num','moeda'].includes(t))v=numBR(v);else if(t==='int')v=v===''?null:parseInt(v,10);else if(v==='')v=null}it[k]=v});
+    if(!it.nome&&!(it.tipoItem==='unidade'&&it.unidade)){$('.erro-it',d).textContent='Dê um nome ao item (ex.: Apartamento tipo, 4 suítes) ou informe o número da unidade.';$('[data-ik=nome]',d).focus();return}
+    if(!it.id)it.id=Rei.uid?Rei.uid():Date.now().toString(36)+Math.random().toString(36).slice(2);fecha();salvar(it)};
+}
 /* ---------- ficha / tela de conferência ---------- */
 function ficha(m){
   normaliza(m);const est=m.estado,[en,ec]=ESTADOS[est];
@@ -657,6 +712,7 @@ function ficha(m){
     </aside>
     <form id="fFicha" novalidate>
       ${BLOCOS.map(([b,t])=>`<section class="ed-sec"><h2>${t}</h2><div class="cf-campos">${CAMPOS.filter(c=>c[4]===b).map(fld).join('')}</div>${b==='desc'?`<label class="rot">Características</label><div class="chk" id="carBox">${CARACT.concat(EXTRAS.car,m.caracteristicas).filter((c,i,a)=>a.indexOf(c)===i).map(c=>`<label><input type="checkbox" name="car" value="${esc(c)}" ${m.caracteristicas.includes(c)?'checked':''} ${editavel?'':'disabled'}>${esc(c)}</label>`).join('')}</div>${editavel?'<div class="add-item"><input id="carNova" placeholder="Nova característica (ex.: Vista para o rio)"><button type="button" class="btn b-linha" id="carAdd">+ Adicionar</button></div>':''}`:''}</section>`).join('')}
+      ${secItensHtml(m,editavel)}
       <section class="ed-sec" id="f_fotos"><h2>Mídia</h2>${editavel?'<label class="drop-fotos" id="dropF"><input type="file" id="arqF" accept="image/*" multiple hidden><b>Adicionar fotos</b><small>A primeira é a capa; use as setas para reordenar.</small></label>':''}<div class="fotos-g" id="fotosG"></div></section>
       <section class="ed-sec"><h2>Proprietário <span class="dica" style="font-size:13px;font-weight:500">opcional</span></h2><div class="cf-campos">${PROP.map(([k,l,ob])=>`<div class="f" id="f_p_${k}"><label>${l}${ob?' <span class="obr">*</span>':''}</label><input data-p="${k}" value="${esc(m.prop[k]||'')}" ${propEdit?'':'disabled'}></div>`).join('')}</div></section>
       <section class="ed-sec"><h2>Disponibilidade e vitrine</h2><div class="cf-campos"><div class="f"><label>Disponibilidade</label><select id="disp">${opt(DISPON,m.disp)}</select><small class="dica">Reservado, vendido e bloqueado saem do site sozinhos.</small></div><div class="f"><label>Destaque na vitrine</label><label class="chk1"><input type="checkbox" id="dest" ${m.destaque?'checked':''}> Mostrar primeiro na lista</label></div></div></section>
@@ -675,6 +731,16 @@ function ficha(m){
     $$('[data-p]').forEach(el=>{const v=el.value.trim();if(v!==(m.prop[el.dataset.p]||'')){m.prop[el.dataset.p]=v;mudou=true}});
     const car=$$('input[name=car]:checked').map(x=>x.value);if(car.join('|')!==m.caracteristicas.join('|')){m.caracteristicas=car;mudou=true}
     m.disp=$('#disp').value;m.destaque=$('#dest').checked;return mudou};
+  const itens=()=>{const box=$('#f_itens');box.outerHTML=secItensHtml(m,editavel);ligaItens()};
+  const regItem=(acao,de,para)=>{m.edicoes.push({k:'itens',l:'Tipologias e unidades: '+acao,de:de||null,para:para||null,autor:quem(),em:agoraI()})};
+  const gravaItens=(acao,de,para)=>{(m.itens||[]).forEach((x,i)=>x.ordem=i+1);regItem(acao,de,para);colher();Rei.salvarImovel(m);itens()};
+  const ligaItens=()=>{if(!editavel)return;
+    $('#itNovo').onclick=()=>editarItem(null,it=>{m.itens=(m.itens||[]).concat(it);gravaItens('item adicionado','',itemNome(it)+' · '+itemResumo(it));toast('Item adicionado',itemNome(it))});
+    $$('[data-ited]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ited,antes=m.itens[i];editarItem(JSON.parse(JSON.stringify(antes)),it=>{m.itens[i]=it;gravaItens('item editado',itemNome(antes)+' · '+itemDisp(antes.disp)+' · '+itemResumo(antes),itemNome(it)+' · '+itemDisp(it.disp)+' · '+itemResumo(it));toast('Item salvo',itemNome(it))})});
+    $$('[data-itdup]').forEach(b=>b.onclick=()=>{const i=+b.dataset.itdup,c=JSON.parse(JSON.stringify(m.itens[i]));c.id=Rei.uid?Rei.uid():Date.now().toString(36)+Math.random().toString(36).slice(2);c.nome=(c.nome||itemNome(c))+' (cópia)';m.itens.splice(i+1,0,c);gravaItens('item duplicado',itemNome(m.itens[i]),c.nome);toast('Item duplicado','Edite a cópia para ajustar')});
+    $$('[data-itmv]').forEach(b=>b.onclick=()=>{const i=+b.dataset.itmv,j=i+ +b.dataset.d;if(j<0||j>=m.itens.length)return;[m.itens[i],m.itens[j]]=[m.itens[j],m.itens[i]];gravaItens('ordem alterada',itemNome(m.itens[j])+' na posição '+(i+1),'posição '+(j+1))});
+    $$('[data-itrm]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('c')){b.classList.add('c');b.textContent='Excluir?';setTimeout(()=>{if(b.isConnected){b.classList.remove('c');b.textContent='✕'}},4000);return}const i=+b.dataset.itrm,x=m.itens[i];m.itens.splice(i,1);gravaItens('item excluído',itemNome(x)+' · '+itemResumo(x),'');toast('Item excluído',itemNome(x))});
+  };ligaItens();
   $$('[data-ok]').forEach(b=>b.onclick=()=>{colher();const k=b.dataset.ok,ia=m.ia[k];const ob=(CAMPOS.find(c=>c[0]===k)||[])[3];if(ob&&vazio(m[k])){toast('Preencha o campo antes de confirmar',(CAMPOS.find(c=>c[0]===k)||[])[1]);$('#f_'+k+' [data-k]').focus();return}ia.ok=true;m.edicoes.push({k,l:'Confirmação: '+(CAMPOS.find(c=>c[0]===k)||[])[1],de:'',para:'confirmado',autor:quem(),em:agoraI()});Rei.salvarImovel(m);marcaOk(k);refresca()});
   const bloqDe=ac=>ac==='paraProp'&&pendencias(m).length?'Resolva as pendências da conferência primeiro':ac==='paraAprov'&&pendencias(m,'prop').length?'Faltam campos obrigatórios (veja as pendências)':(ac==='aprovar'||ac==='reprovar')&&!gestor()?'Só o gerente ou o administrador aprovam imóveis.':ac==='despublicar'&&!gestor()?'Só o gerente ou o administrador despublicam.':ac==='aprovar'&&m.hist.slice().reverse().find(h=>h.para==='aguardando_aprov')?.autor===quem()?'Quem enviou para aprovação não pode aprovar. Entre com outro usuário (gerente ou administrador).':'';
   const refresca=()=>{const ps=pendencias(m,m.estado==='aguardando_prop'?'prop':null);const {req,ok}=obrigTotal(m);

@@ -192,6 +192,7 @@
       avisa(false);
       enfileira(async () => {
         for (let k = 0; k < (im.fotos || []).length; k++) im.fotos[k] = await subir(im.fotos[k], 'imoveis/' + im.id);
+        for (const it of im.itens || []) if (it && it.planta) it.planta = await subir(it.planta, 'imoveis/' + im.id + '/plantas');
         ok(await sb.from('imoveis').upsert({ id: im.id, dados: im, estado: im.estado || 'conferencia', excluido: !!im.excluido }));
       }, 'Não foi possível salvar o imóvel. Se for uma mudança de etapa, ela pode não ser permitida.');
       return true;

@@ -42,9 +42,55 @@
   const CIDADES_MENU = [['Balneário Camboriú', 'Balneário Camboriú'], ['Itajaí', 'Praia Brava · Itajaí'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo'], ['Tijucas', 'Tijucas']];
   function cadParaEmp(m) {
     const specs = [m.area ? m.area + ' m²' : '', m.quartos ? m.quartos + (m.quartos == 1 ? ' quarto' : ' quartos') : '', m.suites ? m.suites + (m.suites == 1 ? ' suíte' : ' suítes') : '', m.vagas ? m.vagas + (m.vagas == 1 ? ' vaga' : ' vagas') : ''].filter(Boolean);
+    const ag = agregados(m);
+    if (ag) { const sp = [ag.area && ag.area + ' m²', ag.suites ? ag.suites + (ag.suites === '1' ? ' suíte' : ' suítes') : ag.quartos && ag.quartos + ' dorm.', ag.vagas && ag.vagas + (ag.vagas === '1' ? ' vaga' : ' vagas')].filter(Boolean); if (sp.length) specs.splice(0, specs.length, ...sp); }
     return { slug: 'i-' + m.id, codigo: m.codigo, nome: m.titulo, local: [m.bairro, m.cidade].filter(Boolean).join(' · '), resumoCard: m.resumo || specs.join(' · ') || (m.descricao || '').slice(0, 140),
       capa: (m.fotos && m.fotos[0]) || 'coroa.png', cidade: m.cidade, bairro: m.bairro, tipo: m.tipo || 'Apartamento', estagio: m.situacao || 'Pronto', modelo: 'cad', grupo: m.construtora || '',
-      precoTxt: m.valor ? (m.aPartir ? 'a partir de ' : '') + brl(m.valor) : 'Valor sob consulta', specs, cad: m, destaque: !!m.destaque, ativo: true };
+      precoTxt: ag && ag.min ? 'a partir de ' + brl(ag.min) : m.valor ? (m.aPartir ? 'a partir de ' : '') + brl(m.valor) : 'Valor sob consulta', specs, cad: m, ag, destaque: !!m.destaque, ativo: true };
+  }
+  /* ---------- tipologias e unidades do empreendimento ---------- */
+  const numFmt = (v) => Number(v).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+  const faixaTxt = (vs, fmt = numFmt) => { if (!vs.length) return ''; const a = Math.min(...vs), b = Math.max(...vs); return a === b ? fmt(a) : fmt(a) + ' a ' + fmt(b); };
+  function itensPub(m) { return (m.itens || []).filter((i) => i && i.visivel !== false && !['vendida', 'bloqueada'].includes(i.disp || 'disponivel')); }
+  function agregados(m) {
+    const vis = itensPub(m); if (!vis.length) return null;
+    const disp = vis.filter((i) => (i.disp || 'disponivel') === 'disponivel'); const base = disp.length ? disp : vis;
+    const nums = (k) => base.map((i) => Number(i[k])).filter((n) => isFinite(n) && n > 0);
+    const vals = nums('valor');
+    return { total: vis.length, disponiveis: disp.length, min: vals.length ? Math.min(...vals) : null, area: faixaTxt(nums('area')), suites: faixaTxt(nums('suites')), quartos: faixaTxt(nums('quartos')), vagas: faixaTxt(nums('vagas')) };
+  }
+  const itemNomePub = (it) => it.nome || (it.unidade ? 'Unidade ' + it.unidade : 'Planta');
+  function itemLocal(it) { return [it.torre && 'Torre ' + it.torre, it.unidade && 'Unidade ' + it.unidade, it.andar && (/^\d+$/.test(String(it.andar)) ? it.andar + 'º andar' : it.andar), it.posicaoSolar && 'Sol ' + String(it.posicaoSolar).toLowerCase()].filter(Boolean).join(' · '); }
+  function itemSpecs(it) { return [it.area && numFmt(it.area) + ' m²', it.suites && it.suites + (it.suites == 1 ? ' suíte' : ' suítes'), !it.suites && it.quartos && it.quartos + (it.quartos == 1 ? ' dormitório' : ' dormitórios'), it.vagas && it.vagas + (it.vagas == 1 ? ' vaga' : ' vagas')].filter(Boolean); }
+  function itemMsg(e, it) {
+    const det = itemSpecs(it).slice(0, 2).join(', ');
+    const qual = (it.tipoItem === 'unidade' ? 'unidade ' : 'planta ') + itemNomePub(it) + (it.tipoItem === 'unidade' && itemLocal(it) ? ' (' + itemLocal(it) + ')' : '');
+    return `Olá, tenho interesse no ${e.nome}, ${qual}${det ? ', ' + det : ''}. Pode me passar mais informações?`;
+  }
+  const itemRotulo = (it) => [itemNomePub(it), itemLocal(it), itemSpecs(it).join(', '), it.valor ? (it.aPartir ? 'a partir de ' : '') + brl(it.valor) : ''].filter(Boolean).join(' · ');
+  function secUnidades(e) {
+    const L = itensPub(e.cad); if (!L.length) return '';
+    const plantas = L.filter((i) => i.planta);
+    const card = (it) => {
+      const reservada = it.disp === 'reservada', idx = plantas.indexOf(it), sp = [['Área privativa', it.area && numFmt(it.area) + ' m²'], ['Área total', it.areaTotal && numFmt(it.areaTotal) + ' m²'], ['Dormitórios', it.quartos], ['Suítes', it.suites], ['Banheiros', it.banheiros], ['Vagas', it.vagas]].filter(([, v]) => v);
+      return `<article class="un-card${reservada ? ' res' : ''}" data-r>
+        ${it.planta ? `<button class="un-pl" data-unpl="${idx}" aria-label="Ampliar a planta ${esc(itemNomePub(it))}"><img src="${esc(it.planta)}" alt="Planta ${esc(itemNomePub(it))}" loading="lazy"><span>Ampliar planta</span></button>` : `<div class="un-pl sem"><span>Planta sob consulta</span></div>`}
+        <div class="un-tx"><div class="un-tags"><span class="un-st ${reservada ? 'r' : 'd'}">${reservada ? 'Reservada' : 'Disponível'}</span>${it.aPartir && it.valor ? '<span class="un-ap">A partir de</span>' : ''}</div>
+          <h3>${esc(itemNomePub(it))}</h3>${itemLocal(it) ? `<p class="un-loc">${esc(itemLocal(it))}</p>` : ''}
+          ${sp.length ? `<dl class="un-sp">${sp.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl>` : ''}
+          <div class="un-preco"><small>${it.valor ? (it.aPartir ? 'A partir de' : 'Valor') : 'Valor'}</small><b>${it.valor ? brl(it.valor) : 'Sob consulta'}</b>${it.condicoes ? `<p>${esc(it.condicoes)}</p>` : ''}</div>
+          <div class="un-bts">${reservada ? `<button class="btn btn-borda" data-unf="${L.indexOf(it)}" data-res="1">Avise-me se liberar</button>` : `<a class="btn btn-wa" href="${waLink(itemMsg(e, it))}" target="_blank" rel="noopener">${I.wa} WhatsApp</a><button class="btn btn-borda" data-unf="${L.indexOf(it)}">Quero mais informações</button>`}</div>
+        </div></article>`;
+    };
+    return `<section class="det-sec un-sec" id="unidades"><div class="wrap"><span class="kick">Plantas e unidades</span><h2 class="h2">Plantas e unidades <em>disponíveis</em></h2>
+      <p class="lead un-lead">${L.length} ${L.length === 1 ? 'opção' : 'opções'} no ${esc(e.nome)}. Valores e disponibilidade sujeitos a confirmação com a Rei dos Imóveis.</p>
+      <div class="un-grade">${L.map(card).join('')}</div></div></section>`;
+  }
+  function ligarUnidades(e) {
+    const L = itensPub(e.cad), plantas = L.filter((i) => i.planta);
+    $$('[data-unpl]', APP).forEach((b) => b.addEventListener('click', () => lightbox(plantas.map((i) => ({ src: i.planta, legenda: 'Planta · ' + itemNomePub(i) })), +b.dataset.unpl)));
+    $$('[data-unf]', APP).forEach((b) => b.addEventListener('click', () => { const it = L[+b.dataset.unf]; const res = !!b.dataset.res;
+      abrirModal({ titulo: (res ? 'Avise-me: ' : 'Quero mais informações: ') + esc(itemNomePub(it)), dica: esc(e.nome) + ' · ' + esc(itemRotulo(it)), tipo: res ? 'lista-espera' : 'contato', botao: res ? 'Quero ser avisado' : 'Enviar', extra: { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug, tipologia: itemRotulo(it), item_id: it.id || '' } }); }));
   }
   function emps() {
     const cads = (Rei.db.imoveis || []).filter((m) => !m.excluido && (m.estado ? m.estado === 'publicado' : m.publicado !== false) && !['reservado', 'vendido', 'bloqueado'].includes(m.disp)).sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0)).map(cadParaEmp);
@@ -184,7 +230,7 @@
     return `<a class="card-e" href="${rotaDe(e)}" data-r>
       <div class="ft"><img src="${esc(e.capa)}" alt="${esc(e.nome)}" loading="lazy"><span class="selo ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span>
       <button class="coracao ${on ? 'on' : ''}" data-fav="${e.slug}" aria-label="Favoritar ${esc(e.nome)}">${I.cor}</button></div>
-      <div class="tx"><span class="loc">${esc(e.local)}</span><h3>${esc(e.nome)}</h3><p>${esc(e.resumoCard)}</p>
+      <div class="tx"><span class="loc">${esc(e.local)}</span><h3>${esc(e.nome)}</h3><p>${esc(e.resumoCard)}</p>${e.ag && e.specs.length ? `<p class="card-un">${esc(e.specs.join(' · '))}${e.ag.disponiveis ? ` · ${e.ag.disponiveis} ${e.ag.disponiveis === 1 ? 'opção disponível' : 'opções disponíveis'}` : ''}</p>` : ''}
       <div class="rod"><span>${esc(e.tipo === 'Lote' ? 'Lotes' : e.tipo)}${e.precoTxt ? ' · ' + esc(e.precoTxt) : e.aPartirDe ? ' · a partir de ' + esc(e.aPartirDe) : ''}</span><b>Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div></a>`;
   }
   function ligarFavs(root) {
@@ -308,7 +354,10 @@
   }
   function pgCad(e) {
     const m = e.cad, F = (m.fotos || []).length ? m.fotos : [e.capa];
-    const ficha = [['Área privativa', m.area && m.area + ' m²'], ['Área total', m.areaTotal && m.areaTotal + ' m²'], ['Quartos', m.quartos], ['Suítes', m.suites], ['Banheiros', m.banheiros], ['Vagas', m.vagas], ['Andar', m.andar], ['Entrega', m.entrega]].filter(([, v]) => v);
+    const ag = e.ag;
+    const ficha = (ag ? [['Área privativa', ag.area && ag.area + ' m²'], ['Dormitórios', ag.quartos], ['Suítes', ag.suites], ['Vagas', ag.vagas], [ag.disponiveis === 1 ? 'Opção disponível' : 'Opções disponíveis', ag.disponiveis || ''], ['Entrega', m.entrega]]
+      : [['Área privativa', m.area && m.area + ' m²'], ['Área total', m.areaTotal && m.areaTotal + ' m²'], ['Quartos', m.quartos], ['Suítes', m.suites], ['Banheiros', m.banheiros], ['Vagas', m.vagas], ['Andar', m.andar], ['Entrega', m.entrega]]).filter(([, v]) => v);
+    const pv = ag && ag.min ? { rot: 'A partir de', val: brl(ag.min) } : { rot: m.valor ? (m.aPartir ? 'A partir de' : 'Valor de venda') : 'Valor', val: m.valor ? brl(m.valor) : 'Sob consulta' };
     const valores = [['Condomínio', m.condominio && brl(m.condominio) + '/mês'], ['IPTU', m.iptu && brl(m.iptu) + '/ano']].filter(([, v]) => v);
     const msg = `Olá! Tenho interesse no imóvel ${m.titulo} (${m.codigo}) que vi no site da Rei dos Imóveis.`;
     return `<section class="cad-top"><div class="wrap">
@@ -323,13 +372,13 @@
           ${(m.caracteristicas || []).length ? `<div class="cad-car"><h2>Características</h2><ul>${m.caracteristicas.map((c) => `<li>${I.ok.replace('<svg', '<svg width="18" height="18"')}${esc(c)}</li>`).join('')}</ul></div>` : ''}
           ${m.video ? `<div class="cad-desc"><h2>Vídeo</h2><div class="cad-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId(m.video))}" title="Vídeo do imóvel" allowfullscreen loading="lazy"></iframe></div></div>` : ''}
         </div>
-        <aside class="cad-lado"><div class="cad-preco"><span>${m.valor ? (m.aPartir ? 'A partir de' : 'Valor de venda') : 'Valor'}</span><b>${m.valor ? brl(m.valor) : 'Sob consulta'}</b>${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
+        <aside class="cad-lado"><div class="cad-preco"><span>${pv.rot}</span><b>${pv.val}</b>${ag ? `<a class="cad-ver-un" href="#unidades" data-ir-un>Ver ${ag.total === 1 ? 'a planta' : 'as ' + ag.total + ' plantas e unidades'}</a>` : ''}${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
           <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a></div>
           ${htmlForm({ titulo: 'Quero mais informações', dica: 'Deixe seus dados e a assessoria fala com você.', tipo: 'contato', botao: 'Enviar' })}</aside>
-      </div></div></section>` + conhecaTambem(e);
+      </div></div></section>` + secUnidades(e) + conhecaTambem(e);
   }
   const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([\w-]{11})/) || [, String(u).trim()])[1];
-  function ligarCad(e) { const F = (e.cad.fotos || []).length ? e.cad.fotos : [e.capa]; $$('.cad-gal [data-g]').forEach((b) => b.addEventListener('click', () => lightbox(F.map((src) => ({ src, legenda: e.nome })), +b.dataset.g))); ligarForms(APP, { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug }); }
+  function ligarCad(e) { const F = (e.cad.fotos || []).length ? e.cad.fotos : [e.capa]; $$('.cad-gal [data-g]').forEach((b) => b.addEventListener('click', () => lightbox(F.map((src) => ({ src, legenda: e.nome })), +b.dataset.g))); ligarForms(APP, { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug }); ligarUnidades(e); $$('[data-ir-un]', APP).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); $('#unidades')?.scrollIntoView({ behavior: 'smooth' }); })); }
   function retrato() {
     const c = cfg();
     return `<div class="retrato">${c.foto ? `<img class="foto" src="${esc(c.foto)}" alt="${esc(c.corretor)}">` : `<img class="emblema" src="coroa.png" alt="">`}

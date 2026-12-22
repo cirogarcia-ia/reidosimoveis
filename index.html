@@ -674,6 +674,37 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-hei
 @media (max-width:1080px){.marca-dupla{gap:10px}.marca-dupla i{height:26px}.marca-dupla .marca-of,.topo.solido .marca-dupla .marca-of{height:34px}}
 .rodape .empresa{margin-top:14px;font-size:12.5px;line-height:1.6;letter-spacing:.02em;color:rgba(255,255,255,.62)}
 h1,h2,h3{letter-spacing:.01em}
+/* plantas e unidades do empreendimento */
+.un-sec{background:#fff;border-top:1px solid var(--line)}
+.un-lead{margin-top:14px;max-width:640px;color:var(--muted)}
+.un-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px;margin-top:40px}
+.un-card{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--paper);transition:box-shadow .3s,transform .3s}
+.un-card:hover{box-shadow:0 22px 50px rgba(20,18,15,.09);transform:translateY(-3px)}
+.un-pl{position:relative;display:block;width:100%;aspect-ratio:4/3;background:#fff;padding:14px;border-bottom:1px solid var(--line)}
+.un-pl img{width:100%;height:100%;object-fit:contain;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.un-pl:hover img{transform:scale(1.04)}
+.un-pl span{position:absolute;right:12px;bottom:12px;font-size:11.5px;font-weight:700;letter-spacing:.04em;padding:6px 10px;border-radius:999px;background:rgba(20,18,15,.78);color:#fff;opacity:0;transition:opacity .25s}
+.un-pl:hover span,.un-pl:focus-visible span{opacity:1}
+.un-pl.sem{display:grid;place-items:center;background:var(--cream)}.un-pl.sem span{position:static;opacity:1;background:none;color:var(--muted2)}
+.un-tx{display:flex;flex-direction:column;gap:10px;padding:22px 22px 24px;flex:1}
+.un-tags{display:flex;gap:6px;flex-wrap:wrap}
+.un-st,.un-ap{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:5px 10px;border-radius:999px}
+.un-st.d{background:#e6f2ec;color:var(--ok)}.un-st.r{background:#fbf1dc;color:#9a6a12}.un-ap{background:var(--ink);color:var(--gold2)}
+.un-tx h3{font-family:var(--serif);font-weight:500;font-size:24px;line-height:1.15}
+.un-loc{font-size:13.5px;color:var(--muted);font-weight:600;margin-top:-4px}
+.un-sp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.un-sp div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 10px}
+.un-sp dt{font-size:11px;color:var(--muted);font-weight:700}.un-sp dd{font-weight:800;font-size:15px}
+.un-preco{border-top:1px solid var(--line);padding-top:12px;margin-top:auto}
+.un-preco small{display:block;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold3);font-weight:700}
+.un-preco b{display:block;font-family:var(--serif);font-weight:500;font-size:28px;line-height:1.2}
+.un-preco p{font-size:13.5px;color:var(--muted);margin-top:4px;white-space:pre-line}
+.un-bts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.un-bts .btn{height:46px;padding:0 12px;font-size:13.5px;white-space:normal;text-align:center;line-height:1.2}
+.un-card.res .un-bts{grid-template-columns:1fr}.un-card.res .un-pl img{opacity:.75}
+@media (max-width:600px){.un-grade{grid-template-columns:1fr;gap:16px;margin-top:28px}.un-sp{grid-template-columns:repeat(2,1fr)}.un-tx{padding:18px}}
+@media print{.un-bts,.un-pl span{display:none}}
+.cad-ver-un{display:block;margin-top:10px;font-size:13.5px;font-weight:700;color:var(--gold2);text-decoration:underline;text-underline-offset:3px}
+.card-e .tx p.card-un{font-size:13px;font-weight:700;color:var(--gold3);margin-top:-4px}
 </style>
 </head>
 <body>
