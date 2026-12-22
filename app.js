@@ -358,6 +358,8 @@
   function pgCad(e) {
     const m = e.cad, F = (m.fotos || []).length ? m.fotos : [e.capa];
     const ag = e.ag;
+    // link do material completo (hotsite externo): só endereços http(s)
+    const material = (() => { try { const u = new URL(String(m.hotsite || '').trim()); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (er) { return ''; } })();
     const ficha = (ag ? [['Área privativa', ag.area && ag.area + ' m²'], ['Dormitórios', ag.quartos], ['Suítes', ag.suites], ['Vagas', ag.vagas], [ag.disponiveis === 1 ? 'Opção disponível' : 'Opções disponíveis', ag.disponiveis || ''], ['Entrega', m.entrega]]
       : [['Área privativa', m.area && m.area + ' m²'], ['Área total', m.areaTotal && m.areaTotal + ' m²'], ['Quartos', m.quartos], ['Suítes', m.suites], ['Banheiros', m.banheiros], ['Vagas', m.vagas], ['Andar', m.andar], ['Entrega', m.entrega]]).filter(([, v]) => v);
     const pv = ag && ag.min ? { rot: 'A partir de', val: brl(ag.min) } : { rot: m.valor ? (m.aPartir ? 'A partir de' : 'Valor de venda') : 'Valor', val: m.valor ? brl(m.valor) : 'Sob consulta' };
@@ -369,14 +371,14 @@
       <div class="cad-grid">
         <div>
           <div class="cad-tags"><span class="selo ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span><span>${esc(m.tipo || '')}</span><span>Cód. ${esc(m.codigo)}</span></div>
-          <h1 class="cad-h1">${esc(m.titulo)}</h1><p class="cad-loc">${esc([m.endereco, m.bairro, m.cidade].filter(Boolean).join(' · '))}</p>
+          <h1 class="cad-h1">${esc(m.titulo)}</h1><p class="cad-loc">${esc([m.endereco, m.bairro, m.cidade].filter(Boolean).join(' · '))}</p>${material ? `<a class="cad-material cad-material-m" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : ''}
           ${ficha.length ? `<div class="cad-ficha">${ficha.map(([k, v]) => `<div><b>${esc(String(v))}</b><span>${k}</span></div>`).join('')}</div>` : ''}
           ${m.descricao ? `<div class="cad-desc"><h2>Sobre o imóvel</h2>${m.descricao.split(/\n+/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
           ${(m.caracteristicas || []).length ? `<div class="cad-car"><h2>Características</h2><ul>${m.caracteristicas.map((c) => `<li>${I.ok.replace('<svg', '<svg width="18" height="18"')}${esc(c)}</li>`).join('')}</ul></div>` : ''}
           ${m.video ? `<div class="cad-desc"><h2>Vídeo</h2><div class="cad-video"><iframe src="https://www.youtube-nocookie.com/embed/${esc(ytId(m.video))}" title="Vídeo do imóvel" allowfullscreen loading="lazy"></iframe></div></div>` : ''}
         </div>
         <aside class="cad-lado"><div class="cad-preco"><span>${pv.rot}</span><b>${pv.val}</b>${ag ? `<a class="cad-ver-un" href="#unidades" data-ir-un>Ver ${ag.total === 1 ? 'a planta' : 'as ' + ag.total + ' plantas e unidades'}</a>` : ''}${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
-          <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a><button class="cad-compart" data-compart>${I.share} Compartilhar este imóvel</button></div>
+          <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a>${material ? `<a class="cad-material" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : ''}<button class="cad-compart" data-compart>${I.share} Compartilhar este imóvel</button></div>
           ${htmlForm({ titulo: 'Quero mais informações', dica: 'Deixe seus dados e a assessoria fala com você.', tipo: 'contato', botao: 'Enviar' })}</aside>
       </div></div></section>` + secUnidades(e) + conhecaTambem(e);
   }
