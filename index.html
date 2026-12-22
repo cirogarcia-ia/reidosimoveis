@@ -727,6 +727,16 @@ h1,h2,h3{letter-spacing:.01em}
 .cad-material:hover,.cad-material:focus-visible{border-color:var(--gold2);background:rgba(187,155,99,.1);color:#fff}
 .cad-material-m{display:none}
 @media (max-width:900px){.cad-material-m{display:flex;width:auto;margin:14px 0 4px;color:var(--ink);border-color:rgba(187,155,99,.7);background:#fff}.cad-material-m svg{color:var(--gold3)}.cad-material-m:hover{color:var(--ink);background:#fbf7ef}}
+.cad-tags .selo{background:var(--azul);color:#fff}.cad-tags .selo.ouro{background:var(--gold);color:#16130e}
+.selo.fase::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--gold);margin-right:8px;vertical-align:1px}.selo.fase.ouro::before{display:none}
+.cad-lado .g2{grid-template-columns:1fr}
+.carregando{min-height:78vh;display:grid;place-items:center;padding:140px 0 80px;background:var(--paper);text-align:center}
+.carregando .wrap{display:flex;flex-direction:column;align-items:center;gap:16px}
+.carregando img{width:44px;height:44px;opacity:.9;animation:carPulso 1.6s ease-in-out infinite}
+.carregando p{font-family:var(--serif);font-size:22px;color:var(--ink)}
+.carregando i{display:block;width:140px;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);background-size:200% 100%;animation:carBarra 1.4s linear infinite}
+@keyframes carPulso{50%{opacity:.45;transform:scale(.94)}}@keyframes carBarra{from{background-position:100% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.carregando img,.carregando i{animation:none}}
 </style>
 </head>
 <body>

@@ -44,7 +44,7 @@
     const specs = [m.area ? m.area + ' m²' : '', m.quartos ? m.quartos + (m.quartos == 1 ? ' quarto' : ' quartos') : '', m.suites ? m.suites + (m.suites == 1 ? ' suíte' : ' suítes') : '', m.vagas ? m.vagas + (m.vagas == 1 ? ' vaga' : ' vagas') : ''].filter(Boolean);
     const ag = agregados(m);
     if (ag) { const sp = [ag.area && ag.area + ' m²', ag.suites ? ag.suites + (ag.suites === '1' ? ' suíte' : ' suítes') : ag.quartos && ag.quartos + ' dorm.', ag.vagas && ag.vagas + (ag.vagas === '1' ? ' vaga' : ' vagas')].filter(Boolean); if (sp.length) specs.splice(0, specs.length, ...sp); }
-    return { slug: 'i-' + m.id, codigo: m.codigo, nome: m.titulo, local: [m.bairro, m.cidade].filter(Boolean).join(' · '), resumoCard: m.resumo || specs.join(' · ') || (m.descricao || '').slice(0, 140),
+    return { slug: 'i-' + m.id, codigo: m.codigo, nome: m.titulo, local: semRepetir([m.bairro, m.cidade]), resumoCard: m.resumo || specs.join(' · ') || (m.descricao || '').slice(0, 140),
       capa: (m.fotos && m.fotos[0]) || 'coroa.png', cidade: m.cidade, bairro: m.bairro, tipo: m.tipo || 'Apartamento', estagio: m.situacao || 'Pronto', modelo: 'cad', grupo: m.construtora || '',
       precoTxt: ag && ag.min ? 'a partir de ' + brl(ag.min) : m.valor ? (m.aPartir ? 'a partir de ' : '') + brl(m.valor) : 'Valor sob consulta', specs, cad: m, ag, destaque: !!m.destaque, ativo: true };
   }
@@ -92,11 +92,16 @@
     $$('[data-unf]', APP).forEach((b) => b.addEventListener('click', () => { const it = L[+b.dataset.unf]; const res = !!b.dataset.res;
       abrirModal({ titulo: (res ? 'Avise-me: ' : 'Quero mais informações: ') + esc(itemNomePub(it)), dica: esc(e.nome) + ' · ' + esc(itemRotulo(it)), tipo: res ? 'lista-espera' : 'contato', botao: res ? 'Quero ser avisado' : 'Enviar', extra: { empreendimento: e.nome + ' (' + e.codigo + ')', slug: e.slug, tipologia: itemRotulo(it), item_id: it.id || '' } }); }));
   }
+  // junta partes do endereço sem repetir o que já está escrito (ex.: bairro dentro do endereço)
+  function semRepetir(partes) {
+    const norm = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const ok = []; partes.forEach((p) => { p = String(p || '').trim(); if (p && !ok.some((x) => norm(x).includes(norm(p)))) ok.push(p); }); return ok.join(' · ');
+  }
   function emps() {
     const cads = (Rei.db.imoveis || []).filter((m) => !m.excluido && (m.estado ? m.estado === 'publicado' : m.publicado !== false) && !['reservado', 'vendido', 'bloqueado'].includes(m.disp)).sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0)).map(cadParaEmp);
     return cads.concat(EMP_BASE.map((e) => { const o = Rei.empOverride(e.slug); const ed = {}; ['nome', 'local', 'resumoCard', 'titulo', 'resumo', 'tipo', 'capa', 'bg', 'estagio'].forEach((k) => { if (o[k]) ed[k] = o[k]; }); return Object.assign({}, e, ed, { aPartirDe: o.aPartirDe || '', ativo: o.ativo !== false }); }).filter((e) => e.ativo));
   }
-  const achar = (slug) => emps().find((e) => e.slug === slug);
+  const achar = (slug) => { const s = String(slug || ''), l = s.toLowerCase(); return emps().find((e) => e.slug === s) || emps().find((e) => e.modelo === 'cad' && (slugify(e.cad.titulo) === l || slugify(e.codigo) === l)); };
   const ehApto = (e) => /apartamento|cobertura|studio|garden|duplex|loft/i.test(String(e.tipo || ''));
   const GRUPOS_BP = ['VivaPark', 'ALL WERT'];
   const ABAS_PORT = [['ap', 'Apartamentos', ehApto], ['bp', 'Bairros planejados', (e) => GRUPOS_BP.includes(e.grupo) || !!e.hub], ['pr', 'Pronto para morar', (e) => e.estagio === 'Pronto']];
@@ -231,7 +236,7 @@
   function cardEmp(e) {
     const on = favs().includes(e.slug);
     return `<a class="card-e" href="${rotaDe(e)}" data-r>
-      <div class="ft"><img src="${esc(e.capa)}" alt="${esc(e.nome)}" loading="lazy"><span class="selo ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span>
+      <div class="ft"><img src="${esc(e.capa)}" alt="${esc(e.nome)}" loading="lazy"><span class="selo fase ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span>
       <button class="coracao ${on ? 'on' : ''}" data-fav="${e.slug}" aria-label="Favoritar ${esc(e.nome)}">${I.cor}</button></div>
       <div class="tx"><span class="loc">${esc(e.local)}</span><h3>${esc(e.nome)}</h3><p>${esc(e.resumoCard)}</p>${e.ag && e.specs.length ? `<p class="card-un">${esc(e.specs.join(' · '))}${e.ag.disponiveis ? ` · ${e.ag.disponiveis} ${e.ag.disponiveis === 1 ? 'opção disponível' : 'opções disponíveis'}` : ''}</p>` : ''}
       <div class="rod"><span>${esc(e.tipo === 'Lote' ? 'Lotes' : e.tipo)}${e.precoTxt ? ' · ' + esc(e.precoTxt) : e.aPartirDe ? ' · a partir de ' + esc(e.aPartirDe) : ''}</span><b>Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div></a>`;
@@ -370,8 +375,8 @@
       <div class="cad-gal" data-n="${Math.min(F.length, 5)}">${F.slice(0, 5).map((f, i) => `<button class="g${i}" data-g="${i}" aria-label="Ver foto ${i + 1}"><img src="${esc(f)}" alt="" ${i ? 'loading="lazy"' : ''}>${i === 4 && F.length > 5 ? `<span>+${F.length - 5} fotos</span>` : ''}</button>`).join('')}</div>
       <div class="cad-grid">
         <div>
-          <div class="cad-tags"><span class="selo ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span><span>${esc(m.tipo || '')}</span><span>Cód. ${esc(m.codigo)}</span></div>
-          <h1 class="cad-h1">${esc(m.titulo)}</h1><p class="cad-loc">${esc([m.endereco, m.bairro, m.cidade].filter(Boolean).join(' · '))}</p>${material ? `<a class="cad-material cad-material-m" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : ''}
+          <div class="cad-tags"><span class="selo fase ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span><span>${esc(m.tipo || '')}</span><span>Cód. ${esc(m.codigo)}</span></div>
+          <h1 class="cad-h1">${esc(m.titulo)}</h1><p class="cad-loc">${esc(semRepetir([m.endereco, m.bairro, m.cidade]))}</p>${material ? `<a class="cad-material cad-material-m" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : ''}
           ${ficha.length ? `<div class="cad-ficha">${ficha.map(([k, v]) => `<div><b>${esc(String(v))}</b><span>${k}</span></div>`).join('')}</div>` : ''}
           ${m.descricao ? `<div class="cad-desc"><h2>Sobre o imóvel</h2>${m.descricao.split(/\n+/).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
           ${(m.caracteristicas || []).length ? `<div class="cad-car"><h2>Características</h2><ul>${m.caracteristicas.map((c) => `<li>${I.ok.replace('<svg', '<svg width="18" height="18"')}${esc(c)}</li>`).join('')}</ul></div>` : ''}
@@ -798,6 +803,12 @@
     const [path, qs] = h.split('?'); const params = new URLSearchParams(qs || '');
     const parts = path.split('/').filter(Boolean);
     let html = '', depois = null, nav = '';
+    // enquanto o banco não responde, nada de contagem/portfólio antigo nem "Página não encontrada"
+    const semDados = ['quem-somos', 'sobre-nos', 'privacidade', 'termos', 'cookies', 'atendimento'].includes(parts[0]);
+    if (Rei.carregado === false && !esperaVencida && !semDados) {
+      APP.innerHTML = `<section class="carregando" aria-busy="true" aria-live="polite"><div class="wrap"><img src="coroa.png" alt="" width="44" height="44"><p>${parts.length ? 'Carregando o empreendimento…' : 'Carregando os empreendimentos…'}</p><i></i></div></section>`;
+      $('#gaveta').classList.remove('aberta'); window.scrollTo(0, 0); topo(); return;
+    }
     if (!parts.length) { html = pgHome(); depois = ligarHome; nav = 'inicio'; }
     else if (parts[0] === 'empreendimentos' && !parts[1]) { html = pgLista(params); depois = ligarLista; nav = 'planta'; }
     else if (parts[0] === 'na-planta') { html = pgLista(params, ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
@@ -830,6 +841,11 @@
   $('#burger').onclick = () => $('#gaveta').classList.add('aberta');
   $('#fecharG').onclick = () => $('#gaveta').classList.remove('aberta');
   addEventListener('hashchange', render);
+  let esperaVencida = false;
   rodape(); contaFav(); render();
-  if (Rei.carregado === false) Rei.pronto.then(() => { rodape(); contaFav(); render(); });
+  if (Rei.carregado === false) {
+    Rei.pronto.then(() => { rodape(); contaFav(); render(); });
+    // se o banco demorar demais, mostra o que houver em vez de ficar carregando para sempre
+    setTimeout(() => { if (Rei.carregado === false) { esperaVencida = true; render(); } }, 12000);
+  }
 })();

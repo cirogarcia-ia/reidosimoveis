@@ -75,10 +75,12 @@ module.exports = async (req, res) => {
     // o visitante abre a página de sempre do empreendimento; o link limpo fica para compartilhar
     topo += `<script>try{history.replaceState(null,'','/'+location.search+'#/imovel/i-${esc(m.id)}')}catch(e){location.replace('/#/imovel/i-${esc(m.id)}')}</script>`;
   } else {
-    topo += `<script>try{history.replaceState(null,'','/'+location.search+(location.hash||''))}catch(e){}</script>`;
+    // não achou agora (ainda não publicado, banco lento…): o próprio site procura pelo nome depois de carregar os dados
+    topo += `<script>try{history.replaceState(null,'','/'+location.search+'#/imovel/${slug}')}catch(e){location.replace('/#/imovel/${slug}')}</script>`;
   }
   html = html.replace(/<head>/i, '<head>\n' + topo);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400');
+  // resposta de "não encontrado" nunca fica guardada no cache (era o que fazia o link cair na home)
+  res.setHeader('Cache-Control', m ? 'public, max-age=0, s-maxage=120, stale-while-revalidate=600' : 'no-store');
   res.status(200).send(html);
 };
