@@ -284,21 +284,34 @@
   }
 
   /* ---------- páginas ---------- */
+  /* vitrine da home: Super destaques (abertura) e Destaques (seção do portfólio), na ordem definida no painel.
+     Sem marcação, usa os publicados mais recentes como reserva. */
+  const exibDe = (m) => (m && m.exibicao) || (m && m.destaque ? 'destaque' : 'normal');
+  const recente = (a, b) => String((b.cad && b.cad.criado_em) || '').localeCompare(String((a.cad && a.cad.criado_em) || ''));
+  const porOrdem = (a, b) => { const oa = a.cad.ordemExib, ob = b.cad.ordemExib; const na = oa == null || oa === '' ? 1e9 : +oa, nb = ob == null || ob === '' ? 1e9 : +ob; return na - nb || recente(a, b); };
+  function vitrine() {
+    const E = emps();
+    const sup = E.filter((e) => exibDe(e.cad) === 'super').sort(porOrdem).slice(0, 3);
+    const des = E.filter((e) => exibDe(e.cad) === 'destaque').sort(porOrdem).slice(0, 9);
+    return { E, sup: sup.length ? sup : E.slice().sort(recente).slice(0, 3), des: des.length ? des : E.slice().sort(recente).slice(0, 9) };
+  }
+  const precoHero = (e) => { const m = e.cad || {}, ag = e.ag; return ag && ag.min ? ['A partir de', brl(ag.min)] : m.valor ? [m.aPartir ? 'A partir de' : 'Valor', brl(m.valor)] : ['Valor', 'Sob consulta']; };
+  function heroSuper(sup) {
+    if (!sup.length) return `<section class="hero hero-sd vazio-sd" id="hero"><img class="sd-img" src="img/midia_mw6xtaj7-a8b2313eb6907175.webp" alt=""><div class="wrap sd-tx"><span class="kick claro">Rei dos Imóveis</span><h1>O imóvel é o último passo. <em>Tudo que importa acontece antes.</em></h1><a class="btn btn-ouro" href="#/empreendimentos">Ver portfólio ${I.seta}</a></div></section>`;
+    return `<section class="hero hero-sd" id="hero" aria-roledescription="carrossel" aria-label="Super destaques">
+      ${sup.map((e, i) => { const [rot, val] = precoHero(e); const T = i ? 'h2' : 'h1'; return `<article class="sd${i ? '' : ' on'}" data-sd="${i}" aria-hidden="${i ? 'true' : 'false'}"${i ? ' inert' : ''}>
+        <img class="sd-img" src="${esc(e.capa)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+        <div class="wrap sd-tx"><span class="kick claro">${esc(e.estagio || 'Destaque')}</span><${T} class="sd-nome">${esc(e.nome)}</${T}>${e.local ? `<p class="sd-loc">${esc(e.local)}</p>` : ''}
+          <div class="sd-pe"><div class="sd-preco"><small>${esc(rot)}</small><b>${esc(val)}</b></div><a class="btn btn-ouro" href="${rotaDe(e)}">Conhecer o empreendimento ${I.seta}</a></div></div></article>`; }).join('')}
+      ${sup.length > 1 ? `<div class="sd-dots" role="tablist" aria-label="Escolher destaque">${sup.map((e, i) => `<button type="button" role="tab" class="${i ? '' : 'on'}" data-sdi="${i}" aria-label="${esc(e.nome)}" aria-selected="${i ? 'false' : 'true'}"><span>${esc(e.nome)}</span><i></i></button>`).join('')}</div>` : ''}
+    </section>`;
+  }
   function pgHome() {
-    const E = emps(); const c = cfg();
+    const V = vitrine(); const E = V.E; const c = cfg();
     const dest = achar(c.destaque) || E[0] || null;
-    const slides = ['lagom-pereque', 'scenarium-brava-norte', 'gt-home-la-citta', 'porto-belo-golf'].map(achar).filter(Boolean);
     const destNums = ((dest && dest.ficha) || []).filter(([k]) => /Área|Suítes|Pavimentos|Dormitórios|Unidades|Lotes/.test(k)).slice(0, 3);
-    const lista = E.filter(ABAS_PORT[0][2]).slice(0, 6);
     return `
-    <section class="hero hero-v" id="hero">
-      <div class="hero-slides"><img src="${esc((slides[0] || dest || { capa: 'img/midia_mw6xtaj7-a8b2313eb6907175.webp' }).capa)}" alt="" class="on"><div class="hero-video" id="heroVideo"></div></div>
-      <div class="wrap">
-        <h1 class="h-cond"><span><i>O imóvel é o último passo.</i></span><span><i>Tudo que importa acontece antes.</i></span></h1>
-        <p class="sub">Cada escolha começa com seus objetivos. <b>Nós ajudamos você a encontrar o caminho.</b></p>
-        <div class="acoes"><a href="${waLink()}" class="btn btn-ouro" target="_blank" rel="noopener">Iniciar Conversa ${I.seta}</a></div>
-      </div>
-    </section>
+    ${heroSuper(V.sup)}
     <section class="busca"><div class="wrap"><form class="busca-box busca-3" id="buscaHome">
       <label class="campo-b"><span>Tipo</span><select name="tipo"><option value="">Todos</option>${TIPOS.map((t) => `<option>${t}</option>`).join('')}</select></label>
       <label class="campo-b"><span>Cidade</span><select name="cidade"><option value="">Todas</option>${CIDADES_BUSCA.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
@@ -319,9 +332,9 @@
     <section class="sec" style="padding-top:0"><div class="wrap">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:44px" data-r>
         <div><span class="kick">Portfólio</span><h2 class="h2">Empreendimentos <em>selecionados</em></h2></div>
-        <a class="link-seta" href="#/empreendimentos">Ver todos os ${E.length} empreendimentos ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div>
-      <div class="tabs-home" role="tablist">${ABAS_PORT.map(([v,t],i)=>`<button role="tab" class="${i?'':'on'}" data-hf="${v}">${t}</button>`).join('')}<i class="tab-ind"></i></div>
-      <div class="grade" id="gradeHome">${lista.map(cardEmp).join('')}</div>
+      </div>
+      <div class="grade" id="gradeHome">${V.des.map(cardEmp).join('') || '<div class="vazio" style="grid-column:1/-1"><h3>Em breve</h3><p>Novos empreendimentos em breve.</p></div>'}</div>
+      <div class="ver-port" data-r><a class="btn btn-escuro" href="#/empreendimentos">Ver portfólio completo ${I.seta}</a></div>
     </div></section>
 
     <section class="sec cream" style="background:var(--cream)"><div class="wrap">
@@ -469,17 +482,27 @@ ${secConstrutorasHome()}
     return `<div class="retrato">${c.foto ? `<img class="foto" src="${esc(c.foto)}" alt="${esc(c.corretor)}">` : `<img class="emblema" src="coroa.png" alt="">`}
       <div class="assin"><b>${esc(c.corretor || 'Rei dos Imóveis')}</b><span>Creci 41.418 | CNAI 4978</span></div></div>`;
   }
+  /* abertura: troca a cada 10 s; indicadores trocam na hora; pausa com o mouse em cima ou ao tocar */
+  const TEMPO_SD = 10000;
+  function ligarHeroSuper() {
+    const hero = $('#hero.hero-sd'); if (!hero) return; const S = $$('.sd', hero), D = $$('[data-sdi]', hero); if (S.length < 2) return;
+    let idx = 0, resta = TEMPO_SD, ini = performance.now(), t = null, pausa = false, toque = null;
+    const mostra = (n) => { idx = (n + S.length) % S.length; S.forEach((x, i) => { const on = i === idx; x.classList.toggle('on', on); x.setAttribute('aria-hidden', on ? 'false' : 'true'); x.inert = !on; });
+      D.forEach((b, i) => { b.classList.toggle('on', i === idx); b.setAttribute('aria-selected', i === idx ? 'true' : 'false'); const bar = $('i', b); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }); hero.dataset.idx = idx; };
+    const agenda = (ms) => { clearTimeout(t); resta = ms; ini = performance.now(); t = setTimeout(() => { if (!document.body.contains(hero)) return; mostra(idx + 1); agenda(TEMPO_SD); }, ms); };
+    const parar = () => { if (pausa) return; pausa = true; clearTimeout(t); resta = Math.max(400, resta - (performance.now() - ini)); hero.classList.add('pausa'); };
+    const seguir = () => { if (!pausa) return; pausa = false; hero.classList.remove('pausa'); agenda(resta); };
+    D.forEach((b, i) => b.addEventListener('click', (ev) => { ev.stopPropagation(); mostra(i); resta = TEMPO_SD; ini = performance.now(); if (!pausa) agenda(TEMPO_SD); }));
+    hero.addEventListener('mouseenter', parar); hero.addEventListener('mouseleave', seguir);
+    hero.addEventListener('touchstart', () => { parar(); clearTimeout(toque); }, { passive: true });
+    hero.addEventListener('touchend', () => { clearTimeout(toque); toque = setTimeout(seguir, 4000); }, { passive: true });
+    hero.dataset.idx = 0; agenda(TEMPO_SD);
+    observadores.push({ disconnect: () => { clearTimeout(t); clearTimeout(toque); } });
+  }
   function ligarHome() {
     const E0 = emps(); const dest = achar(cfg().destaque) || E0[0];
-    const imgs = $$('.hero-slides img'); const dots = $$('#heroLeg .dots i'); const nomes = ['lagom-pereque', 'scenarium-brava-norte', 'gt-home-la-citta', 'porto-belo-golf'].map(achar).filter(Boolean);
-    let i = 0;
-    if (imgs.length > 1) {
-      const t = setInterval(() => {
-        if (!document.body.contains(imgs[0])) return clearInterval(t);
-        imgs[i].classList.remove('on'); dots[i].classList.remove('on'); i = (i + 1) % imgs.length; imgs[i].classList.add('on'); dots[i].classList.add('on'); $('#heroLeg b').textContent = nomes[i].nome;
-      }, 6000);
-    }
-    microHome(E0, dest); videoHero(); ligarEncontre();
+    ligarHeroSuper();
+    microHome(E0, dest); ligarEncontre();
     $('#buscaHome').addEventListener('submit', (e) => { e.preventDefault(); const p = new URLSearchParams(Object.entries(Object.fromEntries(new FormData(e.target))).filter(([, v]) => v)); location.hash = '#/empreendimentos' + (p.toString() ? '?' + p : ''); });
   }
 
@@ -509,19 +532,12 @@ ${secConstrutorasHome()}
     // números contando
     const io2 = new IntersectionObserver((ents) => ents.forEach((en) => { if (en.isIntersecting) { contar(en.target); io2.unobserve(en.target); } }), { threshold: 0.6 });
     $$('[data-conta]').forEach((el) => io2.observe(el)); observadores.push(io2);
-    // parallax do topo
-    const hero = $('#hero'), slides = $('.hero-slides', hero), txt = $('.wrap', hero);
-    if (!calmo) {
-      const sc = () => { if (!document.body.contains(hero)) return removeEventListener('scroll', sc); const y = Math.min(scrollY, innerHeight); slides.style.transform = `translateY(${y * 0.28}px)`; txt.style.transform = `translateY(${y * 0.12}px)`; txt.style.opacity = String(1 - y / (innerHeight * 0.9)); };
-      addEventListener('scroll', sc, { passive: true });
-      if (fino) hero.addEventListener('pointermove', (e) => { const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5; $$('img', slides).forEach((im) => (im.style.translate = `${x * -14}px ${y * -10}px`)); });
-    }
     // destaque, bairros e regiões com inclinação leve e brilho seguindo o mouse
     $$('.destaque, .bp').forEach((el) => tilt(el, 3)); $$('.reg').forEach((el) => tilt(el, 6));
     $$('.hero .btn, .destaque .btn-ouro').forEach(ima);
     // filtro rápido do portfólio
-    const ind = $('.tab-ind'); const moveInd = (b) => { ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; };
-    const btns = $$('[data-hf]'); requestAnimationFrame(() => moveInd(btns[0]));
+    const ind = $('.tab-ind'); const moveInd = (b) => { if (!ind || !b) return; ind.style.width = b.offsetWidth + 'px'; ind.style.transform = `translateX(${b.offsetLeft}px)`; };
+    const btns = $$('[data-hf]'); if (btns.length) requestAnimationFrame(() => moveInd(btns[0]));
     btns.forEach((b) => b.addEventListener('click', () => {
       btns.forEach((x) => x.classList.toggle('on', x === b)); moveInd(b);
       const v = b.dataset.hf; const g = $('#gradeHome');
