@@ -902,6 +902,15 @@ h1,h2,h3{letter-spacing:.01em}
 .hero.hero-sd .sd-tx{position:absolute;left:0;right:0;bottom:0;margin:0 auto;padding-top:0;padding-bottom:150px}
 .hero.hero-sd .sd-dots{bottom:104px}
 @media (max-width:900px){.hero.hero-sd .sd-tx{padding-bottom:128px}.hero.hero-sd .sd-dots{bottom:84px}}
+
+/* bairros planejados */
+.con-lg.bp-lg{background:none;box-shadow:none;padding:0}.con-lg.bp-lg img{mix-blend-mode:screen}.con-lg.bp-lg img{height:74px;max-width:300px}
+.bp .bp-n{margin-top:10px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e6cf9f}
+.bp-ficha{display:grid;grid-template-columns:1fr 1fr;gap:18px 28px;margin-top:28px;padding-top:22px;border-top:1px solid var(--line)}
+.bp-ficha dt{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold3);font-weight:700}.bp-ficha dd{margin:6px 0 0;font-size:15.5px}
+.bairros.n1{grid-template-columns:1fr}.bairros.n3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:1100px){.bairros.n3{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){.bairros.n1,.bairros.n3{grid-template-columns:1fr}.bp-ficha{grid-template-columns:1fr}.con-lg.bp-lg img{height:56px}}
 </style>
 </head>
 <body>
@@ -929,7 +938,6 @@ h1,h2,h3{letter-spacing:.01em}
 <main id="app"></main>
 <footer class="rodape" id="rodape"></footer>
 <div class="toast" id="toast"></div>
-<script src="dados.js"></script>
 <script src="store.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>

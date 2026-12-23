@@ -11,7 +11,7 @@
   const agora = () => new Date().toISOString();
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
-  let DB = { leads: [], posts: [], materiais: [], construtoras: [], config: Object.assign({}, INI.CONFIG_INICIAL), imoveis: [] };
+  let DB = { leads: [], posts: [], materiais: [], construtoras: [], bairros: [], config: Object.assign({}, INI.CONFIG_INICIAL), imoveis: [] };
   let usuario = null, meuPapel = '';
   DB.equipe = []; DB.corretores = [];
   const ouvintes = [];
@@ -37,12 +37,13 @@
   /* o código (id) do registro vem da linha do banco quando não está dentro dos dados */
   const comId = (r) => Object.assign({}, r.dados || {}, { id: (r.dados && r.dados.id != null && r.dados.id !== '') ? r.dados.id : r.id });
   async function carregarPublico() {
-    const [cfg, posts, mats, ims, cons] = await Promise.all([
+    const [cfg, posts, mats, ims, cons, bps] = await Promise.all([
       sb.from('config').select('dados').eq('id', 1).maybeSingle(),
       sb.from('posts').select('id, dados').order('criado_em', { ascending: false }),
       sb.from('materiais').select('id, dados').order('criado_em', { ascending: true }),
       sb.from('imoveis_publicos').select('dados'),
       sb.from('construtoras').select('id, dados').order('criado_em', { ascending: true }),
+      sb.from('bairros').select('id, dados').order('criado_em', { ascending: true }),
     ]);
     const conf = (cfg.data && cfg.data.dados) || {};
     DB.config = Object.assign({}, INI.CONFIG_INICIAL, conf);
@@ -50,6 +51,7 @@
     DB.materiais = (mats.data || []).length || conf.semeado ? (mats.data || []).map(comId) : INI.MATERIAIS_INICIAIS;
     DB.imoveis = (ims.data || []).map((r) => r.dados);
     DB.construtoras = (cons.data || []).map(comId);
+    DB.bairros = (bps.data || []).map(comId);
     try { const c = await sb.rpc('corretores_site'); if (!c.error) DB.corretores = (c.data || []).filter((x) => x && x.slug && x.nome); } catch (e) {}
   }
   async function ehEquipe() { const r = await sb.rpc('e_equipe'); return r.data === true; }
@@ -178,6 +180,11 @@
       const i = DB.construtoras.findIndex((x) => x.id === c.id); if (i >= 0) DB.construtoras[i] = c; else DB.construtoras.push(c); avisa(false);
       enfileira(async () => { await subirCampos(c, ['logo', 'capa', 'midiaImg'], 'construtoras'); ok(await sb.from('construtoras').upsert({ id: String(c.id), dados: c })); });
     },
+    salvarBairro(c) {
+      const i = DB.bairros.findIndex((x) => x.id === c.id); if (i >= 0) DB.bairros[i] = c; else DB.bairros.push(c); avisa(false);
+      enfileira(async () => { await subirCampos(c, ['logo', 'capa', 'midiaImg'], 'bairros'); ok(await sb.from('bairros').upsert({ id: String(c.id), dados: c })); });
+    },
+    excluirBairro(id) { DB.bairros = DB.bairros.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('bairros').delete().eq('id', String(id)))); },
     excluirConstrutora(id) { DB.construtoras = DB.construtoras.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('construtoras').delete().eq('id', String(id)))); },
     proximoCodigo() { const n = DB.imoveis.reduce((m, i) => Math.max(m, parseInt(String(i.codigo || '').replace(/\D/g, ''), 10) || 0), 0) + 1; return 'RDI-' + String(n).padStart(3, '0'); },
     salvarImovel(im) {

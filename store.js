@@ -83,6 +83,7 @@
     d.config = Object.assign({}, CONFIG_INICIAL, d.config || {});
     d.imoveis = d.imoveis || [];
     d.construtoras = d.construtoras || [];
+    d.bairros = d.bairros || [];
     d.equipe = d.equipe || [];
     d.corretores = d.equipe.filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
     return d;
@@ -126,6 +127,8 @@
     salvarMaterial(m) { const i = DB.materiais.findIndex((x) => x.id === m.id); if (i >= 0) DB.materiais[i] = m; else DB.materiais.push(m); salvar(); },
     excluirMaterial(id) { DB.materiais = DB.materiais.filter((x) => x.id !== id); salvar(); },
     salvarConstrutora(c) { const i = DB.construtoras.findIndex((x) => x.id === c.id); if (i >= 0) DB.construtoras[i] = c; else DB.construtoras.push(c); salvar(); },
+    salvarBairro(c) { const i = DB.bairros.findIndex((x) => x.id === c.id); if (i >= 0) DB.bairros[i] = c; else DB.bairros.push(c); salvar(); },
+    excluirBairro(id) { DB.bairros = DB.bairros.filter((x) => x.id !== id); salvar(); },
     excluirConstrutora(id) { DB.construtoras = DB.construtoras.filter((x) => x.id !== id); salvar(); },
     proximoCodigo() { const n = DB.imoveis.reduce((m, i) => Math.max(m, parseInt(String(i.codigo || '').replace(/\D/g, ''), 10) || 0), 0) + 1; return 'RDI-' + String(n).padStart(3, '0'); },
     salvarImovel(im) {

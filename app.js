@@ -4,7 +4,6 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP = $('#app');
-  const HUBS = window.REI_HUBS || {};
   const CIDADES = ['Balneário Camboriú', 'Itajaí', 'Itapema', 'Porto Belo', 'Tijucas'];
   const ROT_CIDADE = { 'Itajaí': 'Praia Brava' };
   const TIPOS = ['Residencial', 'Comercial', 'Misto'];
@@ -113,9 +112,15 @@
   const acharConstrutora = (n) => { const x = slugify(String(n || '')); return x ? construtoras().find((c) => slugCon(c) === x) || null : null; };
   const daConstrutora = (c) => emps().filter((e) => e.modelo === 'cad' && [e.cad.construtora, e.cad.construtora2].some((x) => x && slugify(String(x)) === slugCon(c)));
   const linkConstrutoras = (m) => [m.construtora, m.construtora2].filter(Boolean).map((n) => { const c = acharConstrutora(n); return c ? `<a href="#/construtora/${esc(slugCon(c))}">${esc(n)}</a>` : esc(n); }).join(' e ');
+  /* bairros planejados: cadastro no painel (VivaPark e ALL WERT migrados do antigo dados.js) */
+  const bairros = () => (Rei.db.bairros || []).filter((b) => b && b.nome && b.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || String(a.nome).localeCompare(b.nome, 'pt-BR'));
+  const slugBairro = (b) => b.slug || slugify(b.nome);
+  const acharBairro = (n) => { const x = slugify(String(n || '')); return x ? bairros().find((b) => slugBairro(b) === x) || null : null; };
+  const doBairro = (b) => { const ids = (b.imoveis || []).map(String); const E = emps(); return ids.map((id) => E.find((e) => e.cad && String(e.cad.id) === id)).filter(Boolean); };
+  const BAIRROS_ANTIGOS = ['vivapark-porto-belo', 'all-resort-porto-belo'];
   const ehApto = (e) => /apartamento|cobertura|studio|garden|duplex|loft/i.test(String(e.tipo || ''));
   const GRUPOS_BP = ['VivaPark', 'ALL WERT'];
-  const ABAS_PORT = [['ap', 'Apartamentos', ehApto], ['bp', 'Bairros planejados', (e) => GRUPOS_BP.includes(e.grupo) || !!e.hub], ['pr', 'Pronto para morar', (e) => e.estagio === 'Pronto']];
+  const ABAS_PORT = [['ap', 'Apartamentos', ehApto], ['bp', 'Bairros planejados', (e) => GRUPOS_BP.includes(e.grupo) || bairros().some((b) => (b.imoveis || []).map(String).includes(String(e.cad && e.cad.id)))], ['pr', 'Pronto para morar', (e) => e.estagio === 'Pronto']];
   const rotaDe = (e) => '#/imovel/' + e.slug;
   const regiao = (c) => ROT_CIDADE[c] || c;
 
@@ -337,10 +342,7 @@
       <div class="ver-port" data-r><a class="btn btn-escuro" href="#/empreendimentos">Ver portfólio completo ${I.seta}</a></div>
     </div></section>
 
-    <section class="sec cream" style="background:var(--cream)"><div class="wrap">
-      <div data-r><span class="kick">Bairros planejados</span><h2 class="h2">Dois complexos que estão <em>mudando Porto Belo</em></h2></div>
-      <div class="bairros">${['vivapark-porto-belo', 'all-resort-porto-belo'].map((k) => { const h = HUBS[k]; return `<a class="bp" href="#/${k}" data-r><img class="bg" src="${esc(h.bg)}" alt="" loading="lazy">${h.logo ? `<img class="lg" src="${esc(h.logo)}" alt="${esc(h.nome)}">` : ''}<h3>${esc(h.nome)}</h3><p>${esc(h.resumo)}</p><span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`; }).join('')}</div>
-    </div></section>
+${secBairrosHome()}
 ${secConstrutorasHome()}
 
     <section class="sec"><div class="wrap">
@@ -661,13 +663,11 @@ ${secConstrutorasHome()}
   }
 
   /* complexos (lotes e bairros planejados) */
-  function pgCx(e) {
+  /* seções detalhadas dos bairros planejados (estrutura, produtos, masterplan, galeria, localização, cidade, dúvidas) */
+  function secoesBairro(e) {
     const secs = e.secoes || [];
-    const nomes = { 'o-bairro': e.hub ? 'O complexo' : 'O empreendimento', pilares: 'Estrutura', produtos: 'Produtos', masterplan: 'Masterplan', galeria: 'Galeria', localizacao: 'Localização', cidade: 'A cidade', duvidas: 'Dúvidas' };
-    const sub = secs.map((s) => [s.id, s.id === 'cidade' ? (s.titulo || 'A cidade') : nomes[s.id] || s.titulo]).concat([['contato', 'Fale conosco']]);
-    const fotosGal = (secs.find((s) => s.id === 'galeria') || {}).fotos || [];
-    const nome = e.nome;
-    const html = secs.map((s) => {
+    const nomes = { 'o-bairro': 'O complexo', pilares: 'Estrutura', produtos: 'Produtos', masterplan: 'Masterplan', galeria: 'Galeria', localizacao: 'Localização', cidade: 'A cidade', duvidas: 'Dúvidas' };
+    return secs.map((s) => {
       if (s.id === 'o-bairro' || s.id === 'cidade') return `<section class="det-sec ${s.id === 'cidade' ? 'alt' : ''}" id="${s.id}"><div class="wrap sobre"><div class="txt" data-r><span class="kick">${esc(s.kicker || nomes[s.id])}</span><h2 class="h2">${esc(s.titulo)}</h2>${(s.texto || []).map((p) => `<p>${esc(p)}</p>`).join('')}${s.id === 'o-bairro' ? secVideo(e.video, e.bg || e.capa) : ''}</div>
         ${(s.dados || []).length ? `<aside class="ficha" data-r><h4>Ficha</h4>${s.dados.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</aside>` : s.img ? `<div data-r style="border-radius:22px;overflow:hidden"><img src="${esc(s.img)}" alt=""></div>` : ''}</div></section>`;
       if (s.id === 'pilares') return `<section class="det-sec alt" id="pilares"><div class="wrap"><span class="kick">${esc(s.kicker || 'Estrutura')}</span><h2 class="h2">${esc(s.titulo)}</h2><div class="grupos">${(s.grupos || []).map((g) => `<div class="grupo" data-r>${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy">` : ''}<div class="in"><h3>${esc(g.titulo)}</h3><ul>${g.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}</div></div></section>`;
@@ -676,30 +676,14 @@ ${secConstrutorasHome()}
           const inner = `<div class="ft"><img src="${esc(c.img)}" alt="" loading="lazy">${c.kicker ? `<span class="selo">${esc(c.kicker)}</span>` : ''}</div><div class="tx"><h3>${esc(c.titulo)}</h3><p>${esc(c.texto)}</p>${c.itens.length ? `<ul class="lista-dif" style="columns:1;margin-top:12px">${c.itens.map((x) => `<li style="font-size:14px;padding:9px 0 9px 26px">${esc(x)}</li>`).join('')}</ul>` : ''}<div class="rod"><span></span><b>${alvo ? 'Conhecer' : 'Receber o material'} ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div>`;
           return alvo ? `<a class="card-e" data-r href="${rotaDe(alvo)}">${inner}</a>` : `<button class="card-e" data-r style="text-align:left" data-matcx="${esc(c.titulo)}">${inner}</button>`;
         }).join('')}</div></div></section>`;
-      if (s.id === 'masterplan') return `<section class="det-sec alt" id="masterplan"><div class="wrap"><span class="kick">${esc(s.kicker || 'Implantação')}</span><h2 class="h2">Masterplan</h2><div class="masterplan"><div class="img" data-mp data-r><img src="${esc(s.img)}" alt="Masterplan ${esc(nome)}"></div>${(s.itens || []).length ? `<ol data-r>${s.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div></div></section>`;
+      if (s.id === 'masterplan') return `<section class="det-sec alt" id="masterplan"><div class="wrap"><span class="kick">${esc(s.kicker || 'Implantação')}</span><h2 class="h2">Masterplan</h2><div class="masterplan"><div class="img" data-mp data-r><img src="${esc(s.img)}" alt="Masterplan ${esc(e.nome)}"></div>${(s.itens || []).length ? `<ol data-r>${s.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div></div></section>`;
       if (s.id === 'galeria') return secGaleria(s.fotos);
       if (s.id === 'localizacao') return secMapa(e, 'Onde fica', s.texto, s.endereco);
       if (s.id === 'duvidas') return `<section class="det-sec" id="duvidas"><div class="wrap" style="max-width:900px"><span class="kick">Dúvidas</span><h2 class="h2">Perguntas <em>frequentes</em></h2><div class="faq" style="margin-top:30px">${(s.faq || []).map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></div></section>`;
       return '';
     }).join('');
-    return `<section class="det-hero"><img src="${esc(e.bg || e.capa)}" alt="${esc(nome)}"><div class="wrap">
-      ${e.logo ? `<img class="lg" src="${esc(e.logo)}" alt="${esc(nome)}">` : ''}
-      <div class="chips-h">${(e.chips || []).map((c) => `<span>${esc(c)}</span>`).join('')}</div>
-      ${e.hub ? '' : `<div class="slogan">${esc(nome)}</div>`}<h1 style="font-size:clamp(44px,6.4vw,90px)">${esc(e.titulo)}</h1><p class="res">${esc(e.resumo)}</p>
-      ${(e.stats || []).length ? `<dl class="nums">${e.stats.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
-      <div class="acoes-h"><button class="btn btn-ouro" data-book>${I.doc} Receber a apresentação</button>${ferramentas(e)}</div></div></section>
-      <nav class="subnav"><div class="wrap">${sub.map(([id, t], i) => `<a href="#sec-${id}" data-sub="${id}" class="${i ? '' : 'on'}">${esc(t)}</a>`).join('')}<button class="btn btn-escuro" data-book>Receber a apresentação</button></div></nav>
-      ${html}${secContato(e)}${e.hub ? '' : conhecaTambem(e)}`;
   }
-  function ligarCx(e) {
-    const root = APP;
-    $$('[data-book]', root).forEach((b) => b.addEventListener('click', () => abrirModal({ titulo: 'Receber a apresentação do ' + esc(e.nome), dica: 'Deixe seus dados e a Rei dos Imóveis envia o material completo para você.', tipo: 'book', botao: 'Receber o material', extra: { empreendimento: e.nome, slug: e.slug }, ok: 'Recebemos seu pedido. A apresentação do ' + e.nome + ' chega para você em breve.' })));
-    $$('[data-matcx]', root).forEach((b) => b.addEventListener('click', () => abrirModal({ titulo: 'Receber o material: ' + esc(b.dataset.matcx), dica: e.nome + '. Deixe seus dados e enviamos o material e a tabela.', tipo: 'book', botao: 'Receber o material', extra: { empreendimento: e.nome + ' · ' + b.dataset.matcx, slug: e.slug } })));
-    ligarForms(root, { empreendimento: e.nome, slug: e.slug }); ligarFerr(e, root); ligarVideo(root);
-    const gal = ((e.secoes || []).find((s) => s.id === 'galeria') || {}).fotos || []; ligarGaleria(gal, root);
-    const mp = (e.secoes || []).find((s) => s.id === 'masterplan'); $('[data-mp]', root)?.addEventListener('click', () => lightbox([{ src: mp.img, legenda: 'Masterplan · ' + e.nome }], 0));
-    ligarSubnav(); ligarMapa(e);
-  }
+
 
   /* onde atuamos: regiões com a contagem de imóveis publicados (página Sobre) */
   function secOndeAtuamos() {
@@ -710,12 +694,66 @@ ${secConstrutorasHome()}
       <div class="regioes">${regs.map(([nome, cid]) => `<a class="reg" href="#/empreendimentos?cidade=${encodeURIComponent(cid)}" data-r><img src="${imgReg[nome]}" alt="" loading="lazy"><div><h3>${nome}</h3></div></a>`).join('')}</div>
     </div></section>`;
   }
-  function secBairros() {
-    return `<div class="bairros">${['vivapark-porto-belo', 'all-resort-porto-belo'].map((k) => { const h = HUBS[k]; return `<a class="bp" href="#/${k}" data-r><img class="bg" src="${esc(h.bg)}" alt="" loading="lazy">${h.logo ? `<img class="lg" src="${esc(h.logo)}" alt="${esc(h.nome)}">` : ''}<h3>${esc(h.nome)}</h3><p>${esc(h.resumo)}</p><span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`; }).join('')}</div>`;
+  function cardBairro(b) {
+    const L = doBairro(b);
+    return `<a class="bp" href="#/bairro/${esc(slugBairro(b))}" data-r><img class="bg" src="${esc(b.capa || 'img/imagens_vivapark_parque.webp')}" alt="" loading="lazy">${b.logo ? `<img class="lg" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : ''}<h3>${esc(b.nome)}</h3><p>${esc(b.resumo || b.frase || '')}</p>${L.length ? `<p class="bp-n">${L.length} ${L.length === 1 ? 'empreendimento' : 'empreendimentos'} com a Rei</p>` : ''}<span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`;
+  }
+  function secBairros(lista) { return `<div class="bairros n${Math.min(lista.length, 3)}">${lista.map(cardBairro).join('')}</div>`; }
+  function secBairrosHome() {
+    const T = bairros(); if (!T.length) return '';
+    const D = T.filter((b) => b.destaque); const V = (D.length ? D : T).slice(0, 4);
+    return `<section class="sec cream" style="background:var(--cream)"><div class="wrap">
+      <div class="duas-col" style="align-items:end" data-r><div><span class="kick">Bairros planejados</span><h2 class="h2">Bairros que estão <em>mudando o litoral</em></h2></div><div style="text-align:right"><a class="link-seta" href="#/bairros-planejados">Ver todos os bairros planejados ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div></div>
+      ${secBairros(V)}
+    </div></section>`;
   }
   function pgBairros() {
-    return cabecalho('Bairros planejados', 'Dois complexos que estão mudando Porto Belo: VivaPark e ALL WERT, com estrutura completa para morar, investir e viver o litoral.', 'img/imagens_vivapark_parque.webp', 'Bairros planejados') +
-      `<section class="sec compacta"><div class="wrap">${secBairros()}</div></section>`;
+    const T = bairros();
+    return cabecalho('Bairros planejados', 'Complexos planejados com estrutura completa para morar, investir e viver o litoral catarinense.', (T[0] && T[0].capa) || 'img/imagens_vivapark_parque.webp', 'Bairros planejados') +
+      `<section class="sec compacta"><div class="wrap">${T.length ? secBairros(T) : '<div class="vazio"><h3>Em breve</h3><p>Os bairros planejados vão aparecer aqui.</p></div>'}</div></section>`;
+  }
+  /* página do bairro planejado: mesmo padrão premium das construtoras + seções detalhadas importadas */
+  function pgBairro(b) {
+    const L = doBairro(b);
+    const txt = String(b.texto || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const nums = (b.numeros || []).filter((n) => n && n.valor && n.legenda).slice(0, 4);
+    const bg = b.capa || (L[0] && L[0].capa) || 'img/imagens_vivapark_parque.webp';
+    const ct = b.conteudo || {}; const fichaSobre = (ct.dadosSobre || []).filter(([k, v]) => k && v);
+    const yt = ytCon(b.midiaVideo), img = !yt && b.midiaImg ? b.midiaImg : '';
+    const leg = String(b.midiaLegenda || '').trim();
+    const numsHtml = (cls) => `<div class="${cls} n${nums.length}">${nums.map((n) => `<div><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div>`;
+    const lado = yt ? `<figure class="con-midia video" data-r><div class="con-video16"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?rel=0" title="${esc(leg || 'Vídeo ' + b.nome)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
+      : img ? `<figure class="con-midia imagem" data-r><div class="con-img"><img src="${esc(img)}" alt="${esc(leg || b.nome)}" loading="lazy"></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
+      : nums.length ? `<aside class="con-painel" data-r><span class="kick claro">${esc(b.nome)} em números</span>${numsHtml('con-painel-n')}${leg ? `<p class="con-painel-leg">${esc(leg)}</p>` : ''}</aside>` : '';
+    const faixaNums = (yt || img) && nums.length;
+    const e = Object.assign({}, ct, { nome: b.nome, slug: slugBairro(b), hub: true });
+    const det = b.mostrarConteudo === false ? '' : secoesBairro(e);
+    return `<section class="cab-pg con-hero"><img src="${esc(bg)}" alt=""><div class="wrap">
+        <nav class="migalha claro"><a href="#/">Início</a> / <a href="#/bairros-planejados">Bairros planejados</a> / <span>${esc(b.nome)}</span></nav>
+        ${b.logo ? `<span class="con-lg grande bp-lg"><img src="${esc(b.logo)}" alt="${esc(b.nome)}"></span>` : '<span class="kick claro">Bairro planejado</span>'}
+        <h1>${esc(b.nome)}</h1>${b.frase ? `<p>${esc(b.frase)}</p>` : ''}
+        <div class="con-hero-bt"><a class="btn btn-ouro" href="#imoveis-con" data-ir-con="imoveis-con">Ver empreendimentos</a><a class="btn btn-borda claro" href="#contato" data-ir-con="contato">Falar com a Rei</a></div></div></section>
+      <section class="det-sec" id="sobre-con"><div class="wrap ${lado ? 'con-sobre' : 'con-sobre so-txt'}"><div class="txt" data-r><span class="kick">${esc(ct.kickerSobre || 'Sobre o bairro planejado')}</span><h2 class="h2">Conheça o <em>${esc(b.nome)}</em></h2>${b.cidade ? `<p class="con-meta">${esc(b.cidade)}</p>` : ''}${txt.length ? txt.map((t) => `<p>${esc(t)}</p>`).join('') : '<p>Em breve mais informações sobre o bairro planejado.</p>'}
+        ${fichaSobre.length ? `<dl class="bp-ficha">${fichaSobre.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}</div>
+        ${lado}</div></section>
+      ${faixaNums ? `<section class="con-nums-s"><div class="wrap">${numsHtml('con-nums')}</div></section>` : ''}
+      ${det}
+      <section class="det-sec alt" id="imoveis-con"><div class="wrap"><span class="kick">Empreendimentos com a Rei dos Imóveis</span><h2 class="h2">${L.length ? `Empreendimentos no <em>${esc(b.nome)}</em>` : 'Em breve <em>novos lançamentos</em>'}</h2>
+        ${L.length ? `<p class="con-conta">${L.length} ${L.length === 1 ? 'empreendimento disponível' : 'empreendimentos disponíveis'} com a Rei dos Imóveis</p><div class="grade" style="margin-top:34px">${L.map(cardEmp).join('')}</div>` : `<p class="lead" style="margin-top:16px;max-width:640px">Estamos preparando os próximos empreendimentos do ${esc(b.nome)} com a Rei dos Imóveis. Deixe seus dados abaixo e avisamos você antes de todo mundo.</p>`}</div></section>
+      <section class="det-sec escuro" id="contato"><div class="wrap contato-final">
+        <div data-r><span class="kick">Fale com a Rei dos Imóveis</span><h2 class="h2">Quer conhecer o <em>${esc(b.nome)}</em>?</h2>
+        <p class="lead" style="margin-top:16px">Tabela atualizada, unidades disponíveis, lançamentos e condições de pagamento. Deixe seus dados e a gente prepara a conversa certa antes de falar com você.</p></div>
+        <div data-r>${htmlForm({ titulo: 'Fale com a gente sobre o ' + esc(b.nome), dica: 'Os campos de objetivo e faixa de valor nos ajudam a preparar o atendimento certo.', tipo: 'contato', botao: 'Quero conversar', campos: 'completo' })}</div>
+      </div></section>`;
+  }
+  function ligarBairro(b) {
+    const root = APP; const ct = b.conteudo || {}; const e = Object.assign({}, ct, { nome: b.nome, slug: slugBairro(b), hub: true });
+    ligarForms(root, { empreendimento: 'Bairro planejado ' + b.nome });
+    $$('[data-matcx]', root).forEach((x) => x.addEventListener('click', () => abrirModal({ titulo: 'Receber o material: ' + esc(x.dataset.matcx), dica: b.nome + '. Deixe seus dados e enviamos o material e a tabela.', tipo: 'book', botao: 'Receber o material', extra: { empreendimento: 'Bairro planejado ' + b.nome } })));
+    const gal = ((ct.secoes || []).find((s) => s.id === 'galeria') || {}).fotos || []; ligarGaleria(gal, root);
+    const mp = (ct.secoes || []).find((s) => s.id === 'masterplan'); $('[data-mp]', root)?.addEventListener('click', () => lightbox([{ src: mp.img, legenda: 'Masterplan · ' + b.nome }], 0));
+    if (e.geo && b.mostrarConteudo !== false) ligarMapa(e);
+    $$('[data-ir-con]', root).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const el = document.getElementById(a.dataset.irCon); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (($('.topo') || {}).offsetHeight || 70) + 1, behavior: 'smooth' }); }));
   }
   function pgQuem() {
     const princ = [['Clareza', 'Informações transparentes e acessíveis para que cada decisão seja tomada com consciência.'], ['Estratégia', 'Oportunidades analisadas de acordo com os objetivos, as necessidades e o momento de cada comprador.'], ['Proximidade', 'Relações construídas com atenção, disponibilidade e respeito às particularidades de cada cliente.'], ['Conhecimento', 'Estudo contínuo do mercado, das regiões e dos empreendimentos para oferecer orientação consistente.'], ['Responsabilidade', 'A confiança do cliente está acima de qualquer negociação. Cada recomendação deve refletir esse compromisso.']];
@@ -934,7 +972,9 @@ ${secConstrutorasHome()}
     else if (parts[0] === 'na-planta') { html = pgLista(params, ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
     else if (parts[0] === 'pronto-para-morar') { html = pgLista(params, ['Pronto para morar', 'Imóveis entregues para você visitar, mudar logo ou alugar, no litoral catarinense.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Imóveis prontos'], 'pronto'); depois = () => ligarLista('pronto'); nav = 'pronto'; }
     else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e) { html = pgCad(e); depois = () => ligarCad(e); } else if (ANTIGOS[parts[1].toLowerCase()]) { location.replace('#/' + ANTIGOS[parts[1].toLowerCase()]); return; } }
-    else if (HUBS[parts[0]]) { const e = HUBS[parts[0]]; html = pgCx(e); depois = () => ligarCx(e); nav = 'bairros'; }
+    else if (parts[0] === 'bairro' && parts[1]) { const b = acharBairro(parts[1]); if (b) { html = pgBairro(b); depois = () => ligarBairro(b); nav = 'bairros'; } else { location.replace('#/bairros-planejados'); return; } }
+    else if (acharBairro(parts[0]) && !parts[1]) { location.replace('#/bairro/' + slugBairro(acharBairro(parts[0]))); return; }
+    else if (BAIRROS_ANTIGOS.includes(parts[0]) && !parts[1]) { location.replace('#/bairros-planejados'); return; }
     else if (achar(parts[0])) { const e = achar(parts[0]); html = pgCad(e); depois = () => ligarCad(e); }
     else if (ANTIGOS[String(parts[0] || '').toLowerCase()]) { location.replace('#/' + ANTIGOS[parts[0].toLowerCase()]); return; }
     else if (parts[0] === 'quem-somos' || parts[0] === 'sobre-nos') { html = pgQuem(); nav = 'sobre'; }
