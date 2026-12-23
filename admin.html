@@ -209,6 +209,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .ia-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .ia-op{position:relative;padding:24px}.ia-op .n{position:absolute;right:18px;top:16px;font-family:var(--serif);font-size:42px;color:var(--line)}
 .ia-op h3{font-size:18px;margin-bottom:8px}.ia-op p{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:14px}
+.con-card .con-capa{height:150px;background:#0d2030 center/cover;display:flex;align-items:center;justify-content:center;position:relative}.con-card .con-capa::after{content:"";position:absolute;inset:0;background:rgba(13,32,48,.45)}.con-card .con-capa img{aspect-ratio:auto;width:auto;position:relative;z-index:1;max-width:60%;max-height:70px;object-fit:contain}
+.con-logo-p{height:90px;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:#f4f1ea;color:var(--muted);font-size:13px}.con-logo-p img{max-height:70px;max-width:80%;object-fit:contain}
+.con-dica[hidden]{display:none!important}
 .dica{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
 .lista-arq div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;font-size:14px;background:#fff}
 .lista-arq small{color:var(--muted);margin-left:6px}.lista-arq button{width:28px;height:28px;border-radius:8px;background:var(--paper)}
@@ -329,7 +332,7 @@ const PAPEIS={corretor:'Corretor',gerente:'Gerente',administrador:'Administrador
 const papel=()=>Rei.papel?Rei.papel():'administrador';
 const gestor=()=>['administrador','gerente'].includes(papel());
 const nomeDe=em=>{const m=(db().equipe||[]).find(x=>x.email===em);return m?(m.nome||m.email):(em||'')};
-function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['emp','Lançamentos parceiros',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
+function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['emp','Lançamentos parceiros',ic.emp,'ga'],['construtoras','Construtoras',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
 function equipeTela(){
   const E=db().equipe||[];const conta={};db().leads.forEach(l=>{if(l.corretor)conta[l.corretor]=(conta[l.corretor]||0)+1});
   $('#main').innerHTML=`<div class="top"><div><h1>Equipe</h1><div class="sub">Cadastre corretores e gerentes. Cada corretor tem uma página no site com foto, mini bio e redes sociais. Os contatos do site são distribuídos automaticamente entre os corretores ativos, em rodízio.</div></div></div>
@@ -399,7 +402,7 @@ function app(){
   $('#sair').onclick=async()=>{logado=false;try{sessionStorage.removeItem('rei_admin');sessionStorage.removeItem('rei_user')}catch(e){}if(Rei.sair)await Rei.sair();telaLogin()};
   $('#abrirSide').onclick=()=>$('#side').classList.toggle('on');
   if(!abas().some(a=>a[0]===S.aba))S.aba='painel';
-  ({painel,contatos,imoveis:imoveisTela,emp:empTela,materiais,blog,news,cfg:config,equipe:equipeTela})[S.aba]();
+  ({painel,contatos,imoveis:imoveisTela,emp:empTela,construtoras:construtorasTela,materiais,blog,news,cfg:config,equipe:equipeTela})[S.aba]();
   window.__tituloPainel=(novos()?`(${novos()}) `:'')+'Painel | Rei dos Imóveis';
 }
 function avisoNotif(){
@@ -550,7 +553,7 @@ const CARACT=['Frente mar','Vista mar','Quadra mar','Mobiliado','Semimobiliado',
 const ESTADOS={rascunho_ia:['Rascunho IA','e-ras'],conferencia:['Em conferência','e-conf'],aguardando_prop:['Aguardando proprietário','e-prop'],aguardando_aprov:['Aguardando aprovação','e-aprov'],publicado:['Publicado','e-pub'],reprovado:['Reprovado','e-rep']};
 /* campos do imóvel: chave, rótulo, tipo, obrigatório, bloco */
 const CAMPOS=[
- ['titulo','Título do anúncio','txt',0,'id'],['tipo','Tipo','sel:TIPOS_IM',0,'id'],['situacao','Fase','sel:SITUACOES',0,'id'],['construtora','Construtora / incorporadora','txt',0,'id'],['entrega','Previsão de entrega','txt',0,'id'],['empreendimento','Empreendimento / torre / unidade','txt',0,'id'],
+ ['titulo','Título do anúncio','txt',0,'id'],['tipo','Tipo','sel:TIPOS_IM',0,'id'],['situacao','Fase','sel:SITUACOES',0,'id'],['construtora','Construtora / incorporadora','sel:CONSTRUTORAS',0,'id'],['construtora2','Construtora parceira (opcional, se a obra for em parceria)','sel:CONSTRUTORAS',0,'id'],['entrega','Previsão de entrega','txt',0,'id'],['empreendimento','Empreendimento / torre / unidade','txt',0,'id'],
  ['cidade','Cidade','sel:CIDADES_IM',0,'loc'],['bairro','Bairro','txt',0,'loc'],['endereco','Endereço (aparece no site)','txt',0,'loc'],
  ['area','Área privativa (m²)','num',0,'car'],['areaTotal','Área total (m²)','num',0,'car'],['quartos','Dormitórios','int',0,'car'],['suites','Suítes','int',0,'car'],['banheiros','Banheiros','int',0,'car'],['vagas','Vagas','int',0,'car'],['andar','Andar','txt',0,'car'],['posicaoSolar','Posição solar','txt',0,'car'],
  ['valor','Valor de venda (R$)','moeda',0,'val'],['condominio','Condomínio (R$/mês)','moeda',0,'val'],['iptu','IPTU (R$/ano)','moeda',0,'val'],['condicoes','Condições de pagamento','area',0,'val'],
@@ -576,7 +579,7 @@ function transicao(m,para,motivo){const de=m.estado;m.hist.push({de,para,autor:q
 let IMF={busca:'',est:'',cid:''};
 /* itens novos que o Ciro adiciona (características, tipos, cidades) ficam salvos para os próximos cadastros */
 const EXTRAS=(()=>{const c=(db().config&&db().config.extras)||{};return{car:c.car||[],TIPOS_IM:c.TIPOS_IM||[],CIDADES_IM:c.CIDADES_IM||[]}})();
-function lembraExtra(lista,v){v=String(v||'').trim();if(!v)return;const base={car:CARACT,TIPOS_IM,CIDADES_IM}[lista]||[];if(base.includes(v)||EXTRAS[lista].includes(v))return;EXTRAS[lista].push(v);Rei.setConfig({extras:{car:EXTRAS.car,TIPOS_IM:EXTRAS.TIPOS_IM,CIDADES_IM:EXTRAS.CIDADES_IM}})}
+function lembraExtra(lista,v){v=String(v||'').trim();if(!v||!EXTRAS[lista])return;const base={car:CARACT,TIPOS_IM,CIDADES_IM}[lista]||[];if(base.includes(v)||EXTRAS[lista].includes(v))return;EXTRAS[lista].push(v);Rei.setConfig({extras:{car:EXTRAS.car,TIPOS_IM:EXTRAS.TIPOS_IM,CIDADES_IM:EXTRAS.CIDADES_IM}})}
 function imoveisTela(){
   const all=(db().imoveis||[]).map(normaliza).filter(m=>!m.excluido);
   const cont={};all.forEach(m=>cont[m.estado]=(cont[m.estado]||0)+1);
@@ -690,10 +693,10 @@ function ficha(m){
   normaliza(m);const est=m.estado,[en,ec]=ESTADOS[est];
   const editavel=['conferencia','aguardando_prop','publicado'].includes(est);const propEdit=['aguardando_prop','conferencia','publicado'].includes(est);
   const opt=(arr,sel)=>arr.map(o=>Array.isArray(o)?`<option value="${o[0]}" ${sel===o[0]?'selected':''}>${o[1]}</option>`:`<option ${sel===o?'selected':''}>${o}</option>`).join('');
-  const LISTAS={TIPOS_IM,SITUACOES,CIDADES_IM};
+  const LISTAS={TIPOS_IM,SITUACOES,CIDADES_IM,CONSTRUTORAS:(db().construtoras||[]).map(c=>c.nome).filter(Boolean)};
   const valorTxt=(k,t)=>{const v=m[k];if(v==null)return'';if(t==='moeda')return Number(v).toLocaleString('pt-BR');return String(v)};
   const fld=([k,l,t,ob])=>{const ia=m.ia[k];const pend=ia&&!ia.ok&&ia.conf!=='alta';const cls=pend?(ia.conf==='baixa'?'cf-baixa':'cf-media'):'';const dis=editavel?'':'disabled';
-    let inp;if(t==='sel:SITUACOES')inp=`<select data-k="${k}" ${dis}><option value="">Selecione</option>${opt(LISTAS[t.slice(4)],m[k])}</select>`;else if(t.startsWith('sel:')){const nome=t.slice(4),ops=LISTAS[nome].concat(EXTRAS[nome]||[]).filter((x,i,a)=>a.indexOf(x)===i);inp=`<input data-k="${k}" list="dl_${k}" value="${esc(m[k]||'')}" placeholder="Escolha ou digite um novo" ${dis}><datalist id="dl_${k}">${ops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`}else if(t==='area')inp=`<textarea data-k="${k}" rows="${k==='descricao'?7:3}" ${dis}>${esc(m[k]||'')}</textarea>`;else if(t==='url')inp=`<input data-k="${k}" type="url" inputmode="url" placeholder="https://hotsite.dwvapp.com.br/..." value="${esc(m[k]||'')}" ${dis}><small class="dica url-dica">Opcional. Cole o link do hotsite (ex.: DWV). Aparece no site como "Ver material completo e andamento da obra".</small><small class="url-erro" hidden>Link inválido. Use um endereço completo, como https://hotsite.dwvapp.com.br/...</small>`;else inp=`<input data-k="${k}" ${['num','moeda','int'].includes(t)?'inputmode="decimal"':''} value="${esc(valorTxt(k,t))}" ${dis}>`;
+    let inp;if(t==='sel:SITUACOES')inp=`<select data-k="${k}" ${dis}><option value="">Selecione</option>${opt(LISTAS[t.slice(4)],m[k])}</select>`;else if(t.startsWith('sel:')){const nome=t.slice(4),ops=LISTAS[nome].concat(EXTRAS[nome]||[]).filter((x,i,a)=>a.indexOf(x)===i);inp=`<input data-k="${k}" list="dl_${k}" value="${esc(m[k]||'')}" placeholder="Escolha ou digite um novo" ${dis}><datalist id="dl_${k}">${ops.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>${nome==='CONSTRUTORAS'?`<small class="dica con-dica" ${!m[k]||ops.includes(m[k])?'hidden':''}>Essa construtora ainda não está na aba Construtoras. O imóvel só aparece na página dela depois que ela for cadastrada com este mesmo nome.</small>`:''}`}else if(t==='area')inp=`<textarea data-k="${k}" rows="${k==='descricao'?7:3}" ${dis}>${esc(m[k]||'')}</textarea>`;else if(t==='url')inp=`<input data-k="${k}" type="url" inputmode="url" placeholder="https://hotsite.dwvapp.com.br/..." value="${esc(m[k]||'')}" ${dis}><small class="dica url-dica">Opcional. Cole o link do hotsite (ex.: DWV). Aparece no site como "Ver material completo e andamento da obra".</small><small class="url-erro" hidden>Link inválido. Use um endereço completo, como https://hotsite.dwvapp.com.br/...</small>`;else inp=`<input data-k="${k}" ${['num','moeda','int'].includes(t)?'inputmode="decimal"':''} value="${esc(valorTxt(k,t))}" ${dis}>`;
     return `<div class="f cf ${cls} ${['area'].includes(t)?'larga':''}" id="f_${k}"><label>${l}${ob?' <span class="obr">*</span>':''}${ia?`<span class="cf-tag cft-${ia.conf}">${ia.conf==='alta'?'IA · alta confiança':ia.conf==='media'?'⚠ conferir':'⛔ não localizado com segurança'}</span>`:''}</label>${inp}
       ${ia?`<div class="cf-orig"><span>Fonte: ${esc(ia.origem||'não informada')}</span>${pend&&editavel?`<button type="button" class="btn b-linha cf-ok" data-ok="${k}">Confirmar valor</button>`:ia.ok?'<span class="cf-feito">✓ conferido</span>':''}${!vazio(ia.original)&&String(ia.original)!==String(m[k]??'')?`<span class="cf-o">Valor original da IA: ${esc(String(ia.original))}</span>`:''}</div>`:''}</div>`};
   const pends=pendencias(m,est==='aguardando_prop'?'prop':null);const {req,ok}=obrigTotal(m);const pct=Math.round(ok/Math.max(1,req)*100);
@@ -758,6 +761,7 @@ function ficha(m){
   $('#volta').onclick=()=>{if(editavel&&colher())Rei.salvarImovel(m);imoveisTela()};
   const motivo=(titulo,fn)=>{const ov=document.createElement('div');ov.className='ov on';const d=document.createElement('div');d.className='mot';d.innerHTML=`<h3>${titulo}</h3><textarea id="motTx" rows="4" placeholder="Escreva o motivo (obrigatório)"></textarea><div class="bts"><button class="btn b-linha" id="motNao">Cancelar</button><button class="btn b-escuro" id="motSim">Confirmar</button></div>`;document.body.append(ov,d);$('#motTx',d).focus();const fecha=()=>{ov.remove();d.remove()};$('#motNao',d).onclick=fecha;ov.onclick=fecha;$('#motSim',d).onclick=()=>{const t=$('#motTx',d).value.trim();if(t.length<4){$('#motTx',d).classList.add('erro');return}fecha();fn(t)}};
   const urlRuim=()=>{let ruim=null;$$('[data-k]').forEach(el=>{if(tipoDe(el.dataset.k)!=='url')return;const bad=urlValida(el.value)===null;const f=el.closest('.f');f.classList.toggle('url-bad',bad);$('.url-erro',f).hidden=!bad;if(bad&&!ruim)ruim=el});return ruim};
+  $$('[data-k="construtora"],[data-k="construtora2"]').forEach(el=>el.addEventListener('input',()=>{const di=$('.con-dica',el.closest('.f'));if(di)di.hidden=!el.value.trim()||(db().construtoras||[]).some(c=>c.nome===el.value.trim())}));
   $$('[data-k]').forEach(el=>{if(tipoDe(el.dataset.k)==='url'){el.addEventListener('blur',urlRuim);el.addEventListener('input',()=>{if(el.closest('.f').classList.contains('url-bad'))urlRuim()})}});
   $$('[data-ac]').forEach(b=>b.addEventListener('click',ev=>{const r=urlRuim();if(r){ev.stopImmediatePropagation();toast('Link do material completo inválido','Corrija ou apague o link para salvar');r.focus()}},true));
   $$('[data-ac]').forEach(b=>b.onclick=()=>{
@@ -827,6 +831,38 @@ function modalForm(titulo,corpo,salvar,excluir){
   $$('select[id$="Img"]',d).forEach(s=>s.onchange=()=>{delete d.dataset.capa;$('#'+s.id+'P',d).src=s.value});
   $$('[data-up]',d).forEach(inp=>inp.onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.capa=await comprimir(f);$('#'+inp.dataset.up+'P',d).src=d.dataset.capa;toast('Imagem carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}});
   $('#ok',d).onclick=()=>{const r=salvar(d);if(r==='espera')return;if(r!==false){fecha();app()}};if(excluir)$('#exc',d).onclick=e=>{const b=e.currentTarget;if(b.dataset.c){excluir();fecha();app()}else{b.dataset.c=1;b.textContent='Clique de novo para excluir'}};
+}
+/* construtoras: página própria no site (/construtora/<slug>), com os imóveis publicados dela */
+function lerImagem(file,M,png){return new Promise((ok,erro)=>{const fr=new FileReader();fr.onerror=erro;fr.onload=()=>{const im=new Image();im.onerror=erro;im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.78))};im.src=fr.result};fr.readAsDataURL(file)})}
+function construtorasTela(){
+  const C=(db().construtoras||[]).slice().sort((a,b)=>(a.ordem||99)-(b.ordem||99)||String(a.nome).localeCompare(b.nome));
+  const nImoveis=n=>(db().imoveis||[]).filter(m=>!m.excluido&&m.estado==='publicado'&&[m.construtora,m.construtora2].some(x=>slugify(x||'')===slugify(n||''))).length;
+  $('#main').innerHTML=`<div class="top"><div><h1>Construtoras</h1><div class="sub">Cada construtora ganha uma página no site com os imóveis publicados dela. No imóvel, escolha a construtora com o mesmo nome cadastrado aqui.</div></div><div class="acoes"><button class="btn b-ouro" id="novo">Nova construtora</button></div></div>
+  <div class="grid-c">${C.map(c=>`<div class="card cpost con-card" data-c="${c.id}" style="cursor:pointer"><div class="con-capa" style="background-image:url('${esc(c.capa||'')}')">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}</div><div class="in"><small>${c.ativo!==false?'Publicada':'Oculta'}${c.destaque?' · destaque na página inicial':''}</small><b>${esc(c.nome)}</b><small>${nImoveis(c.nome)} imóve${nImoveis(c.nome)===1?'l':'is'} publicado${nImoveis(c.nome)===1?'':'s'}${c.cidade?' · '+esc(c.cidade):''}</small></div></div>`).join('')||'<div class="vazio"><b>Nenhuma construtora</b><p>Clique em "Nova construtora" para começar.</p></div>'}</div>`;
+  const edita=c=>{const novo=!c;c=c||{id:Rei.uid(),ativo:true,destaque:true,numeros:[]};const nums=(c.numeros||[]).concat([{},{},{}]).slice(0,3);
+    modalForm(novo?'Nova construtora':'Editar construtora',`<div class="f"><label>Nome (igual ao que vai no imóvel)</label><input id="cn" value="${esc(c.nome||'')}" placeholder="Ex.: FG Empreendimentos"></div>
+    <div class="f"><label>Frase curta (aparece no topo da página)</label><input id="cf" value="${esc(c.frase||'')}" placeholder="Ex.: Construindo o skyline de Balneário Camboriú"></div>
+    <div class="f"><label>Cidade sede</label><input id="cc" value="${esc(c.cidade||'')}" placeholder="Ex.: Balneário Camboriú"></div>
+    <div class="f"><label>Ano de fundação (opcional)</label><input id="ca" inputmode="numeric" value="${esc(c.fundacao||'')}" placeholder="Ex.: 1997"></div>
+    <div class="f"><label>Sobre a construtora (um parágrafo por linha)</label><textarea id="ct" style="min-height:180px">${esc(c.texto||'')}</textarea></div>
+    <div class="f"><label>Números (opcional, só os que a construtora divulga)</label>${nums.map((n,i)=>`<div style="display:grid;grid-template-columns:110px 1fr;gap:8px;margin-bottom:8px"><input data-nv="${i}" value="${esc(n.valor||'')}" placeholder="Ex.: +40"><input data-nl="${i}" value="${esc(n.legenda||'')}" placeholder="Ex.: obras entregues"></div>`).join('')}</div>
+    <div class="f"><label>Site da construtora (opcional)</label><input id="cs" value="${esc(c.site||'')}" placeholder="https://"></div>
+    <div class="f"><label>Logo (de preferência PNG com fundo transparente)</label><div class="con-logo-p" id="cLogoP">${c.logo?`<img src="${esc(c.logo)}" alt="">`:'<span>Sem logo</span>'}</div><label class="btn b-linha" style="cursor:pointer;width:100%">⬆ Enviar logo<input type="file" accept="image/*" id="cLogoUp" hidden></label></div>
+    <div class="f"><label>Foto de capa (uma obra marcante, na horizontal)</label><img id="cCapaP" src="${esc(c.capa||'')}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:8px;${c.capa?'':'display:none'}"><label class="btn b-linha" style="cursor:pointer;width:100%">⬆ Enviar foto de capa<input type="file" accept="image/*" id="cCapaUp" hidden></label></div>
+    <div class="f"><label>Ordem na lista (1 aparece primeiro)</label><input id="co" inputmode="numeric" value="${esc(c.ordem||'')}" placeholder="Ex.: 1"></div>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 8px"><input type="checkbox" id="cat" ${c.ativo!==false?'checked':''}> Publicada no site</label>
+    <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:0 0 12px"><input type="checkbox" id="cde" ${c.destaque?'checked':''}> Destaque na página inicial</label>`,
+    d=>{const n=$('#cn',d).value.trim();if(!n){toast('Informe o nome da construtora');return false}
+      const sl=slugify(n);if((db().construtoras||[]).some(x=>x.id!==c.id&&x.slug===sl)){toast('Já existe uma construtora com esse nome');return false}
+      let site=$('#cs',d).value.trim();if(site){site=urlValida(site);if(site===null){toast('Link do site inválido','Use um endereço completo, como https://www.construtora.com.br');return false}}
+      const numeros=[0,1,2].map(i=>({valor:$(`[data-nv="${i}"]`,d).value.trim(),legenda:$(`[data-nl="${i}"]`,d).value.trim()})).filter(x=>x.valor&&x.legenda);
+      Rei.salvarConstrutora(Object.assign(c,{nome:n,slug:sl,frase:$('#cf',d).value.trim(),cidade:$('#cc',d).value.trim(),fundacao:$('#ca',d).value.replace(/\D/g,'').slice(0,4),texto:$('#ct',d).value.trim(),numeros,site,
+        logo:d.dataset.logo||c.logo||'',capa:d.dataset.cap||c.capa||'',ordem:parseInt($('#co',d).value,10)||null,ativo:$('#cat',d).checked,destaque:$('#cde',d).checked}));toast('Construtora salva')},
+    novo?null:()=>Rei.excluirConstrutora(c.id));
+    const d=[...document.querySelectorAll('.drawer')].pop();
+    $('#cLogoUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.logo=await lerImagem(f,700,true);$('#cLogoP',d).innerHTML=`<img src="${d.dataset.logo}" alt="">`;toast('Logo carregado','Ele é enviado quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}};
+    $('#cCapaUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.cap=await lerImagem(f,1800);const im=$('#cCapaP',d);im.src=d.dataset.cap;im.style.display='';toast('Foto carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}}};
+  $('#novo').onclick=()=>edita();$$('[data-c]').forEach(x=>x.onclick=()=>edita(C.find(c=>c.id===x.dataset.c)));
 }
 function materiais(){
   const M=db().materiais;

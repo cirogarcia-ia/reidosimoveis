@@ -103,6 +103,12 @@
     return cads.concat(EMP_BASE.map((e) => { const o = Rei.empOverride(e.slug); const ed = {}; ['nome', 'local', 'resumoCard', 'titulo', 'resumo', 'tipo', 'capa', 'bg', 'estagio'].forEach((k) => { if (o[k]) ed[k] = o[k]; }); return Object.assign({}, e, ed, { aPartirDe: o.aPartirDe || '', ativo: o.ativo !== false }); }).filter((e) => e.ativo));
   }
   const achar = (slug) => { const s = String(slug || ''), l = s.toLowerCase(); return emps().find((e) => e.slug === s) || emps().find((e) => e.modelo === 'cad' && (slugify(e.cad.titulo) === l || slugify(e.codigo) === l)); };
+  /* construtoras: cadastro no painel; os imóveis entram pela escolha da construtora no imóvel */
+  const construtoras = () => (Rei.db.construtoras || []).filter((c) => c && c.nome && c.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || String(a.nome).localeCompare(b.nome, 'pt-BR'));
+  const slugCon = (c) => c.slug || slugify(c.nome);
+  const acharConstrutora = (n) => { const x = slugify(String(n || '')); return x ? construtoras().find((c) => slugCon(c) === x) || null : null; };
+  const daConstrutora = (c) => emps().filter((e) => e.modelo === 'cad' && [e.cad.construtora, e.cad.construtora2].some((x) => x && slugify(String(x)) === slugCon(c)));
+  const linkConstrutoras = (m) => [m.construtora, m.construtora2].filter(Boolean).map((n) => { const c = acharConstrutora(n); return c ? `<a href="#/construtora/${esc(slugCon(c))}">${esc(n)}</a>` : esc(n); }).join(' e ');
   const ehApto = (e) => /apartamento|cobertura|studio|garden|duplex|loft/i.test(String(e.tipo || ''));
   const GRUPOS_BP = ['VivaPark', 'ALL WERT'];
   const ABAS_PORT = [['ap', 'Apartamentos', ehApto], ['bp', 'Bairros planejados', (e) => GRUPOS_BP.includes(e.grupo) || !!e.hub], ['pr', 'Pronto para morar', (e) => e.estagio === 'Pronto']];
@@ -334,6 +340,7 @@
       <div data-r><span class="kick">Bairros planejados</span><h2 class="h2">Dois complexos que estão <em>mudando Porto Belo</em></h2></div>
       <div class="bairros">${['vivapark-porto-belo', 'all-resort-porto-belo'].map((k) => { const h = HUBS[k]; return `<a class="bp" href="#/${k}" data-r><img class="bg" src="${esc(h.bg)}" alt="" loading="lazy">${h.logo ? `<img class="lg" src="${esc(h.logo)}" alt="${esc(h.nome)}">` : ''}<h3>${esc(h.nome)}</h3><p>${esc(h.resumo)}</p><span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`; }).join('')}</div>
     </div></section>
+${secConstrutorasHome()}
 
     <section class="sec"><div class="wrap">
       <div class="duas-col" style="align-items:end;margin-bottom:40px" data-r><div><span class="kick">Materiais gratuitos</span><h2 class="h2">Conhecimento <em>antes</em> do investimento</h2></div><div style="text-align:right"><a class="link-seta" href="#/materiais">Ver todos os materiais ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div></div>
@@ -394,7 +401,7 @@
     const selos = cadSelos(m, e);
     const { dif, lazer } = cadDetalhes(m);
     const local = semRepetir([m.endereco, m.bairro, m.cidade]);
-    const ficha = [['Endereço', m.endereco], ['Bairro', m.bairro && !norm(m.endereco).includes(norm(m.bairro)) ? m.bairro : (m.endereco ? '' : m.bairro)], ['Cidade', m.cidade], ['Fase', e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio], ['Tipo', m.tipo], ['Construtora', m.construtora], ['Entrega', m.entrega],
+    const ficha = [['Endereço', m.endereco], ['Bairro', m.bairro && !norm(m.endereco).includes(norm(m.bairro)) ? m.bairro : (m.endereco ? '' : m.bairro)], ['Cidade', m.cidade], ['Fase', e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio], ['Tipo', m.tipo], ['Construtora', [m.construtora, m.construtora2].filter(Boolean).join(' e ')], ['Entrega', m.entrega],
       ...(ag ? [['Área privativa', ag.area && ag.area + ' m²'], ['Dormitórios', ag.quartos], ['Suítes', ag.suites], ['Vagas', ag.vagas], [ag.disponiveis === 1 ? 'Opção disponível' : 'Opções disponíveis', ag.disponiveis || '']]
         : [['Área privativa', m.area && numFmt(m.area) + ' m²'], ['Área total', m.areaTotal && numFmt(m.areaTotal) + ' m²'], ['Dormitórios', m.quartos], ['Suítes', m.suites], ['Banheiros', m.banheiros], ['Vagas', m.vagas], ['Andar', m.andar], ['Posição solar', m.posicaoSolar]]),
       ['Código', m.codigo]].filter(([, v]) => v);
@@ -407,7 +414,7 @@
     return `
     <section class="det-hero cad-hero"><img src="${esc(F[0])}" alt="${esc(m.titulo)}"><div class="wrap">
       <nav class="migalha"><a href="#/">Início</a> / <a href="${e.estagio === 'Pronto' ? '#/pronto-para-morar' : '#/na-planta'}">${e.estagio === 'Pronto' ? 'Pronto para morar' : 'Na planta'}</a> / <span>${esc(m.codigo)}</span></nav>
-      ${selos.length ? `<div class="chips-h">${selos.map((s) => `<span>${esc(s)}</span>`).join('')}</div>` : ''}
+      ${selos.length ? `<div class="chips-h">${selos.map((s) => { const c = m.construtora && s === 'por ' + m.construtora && acharConstrutora(m.construtora); return c ? `<a href="#/construtora/${esc(slugCon(c))}">${esc(s)}</a>` : `<span>${esc(s)}</span>`; }).join('')}</div>` : ''}
       <h1>${esc(m.titulo)}</h1>${chamada ? `<p class="res">${esc(chamada)}</p>` : ''}
       <p class="cad-hero-loc">${esc(semRepetir([m.bairro, m.cidade]))}${m.bairro || m.cidade ? ' · ' : ''}Cód. ${esc(m.codigo)}</p>
       ${nums.length ? `<dl class="nums">${nums.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(String(v))}</dd></div>`).join('')}<div class="cad-hero-preco"><dt>${pv.rot}</dt><dd>${pv.val}</dd></div></dl>` : `<dl class="nums"><div class="cad-hero-preco"><dt>${pv.rot}</dt><dd>${pv.val}</dd></div></dl>`}
@@ -420,7 +427,7 @@
     <section class="det-sec" id="empreendimento"><div class="wrap sobre cad-sobre">
       <div class="txt" data-r><span class="kick">O empreendimento</span><h2 class="h2">${esc(m.titulo)}</h2>
         ${m.descricao ? m.descricao.split(/\n+/).map((t, i) => `<p${!i && t.length <= 240 ? ' class="abre"' : ''}>${esc(t)}</p>`).join('') : `<p class="abre">${esc(chamada || '')}</p>`}
-        <dl class="ficha-tec">${ficha.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(String(v))}</dd></div>`).join('')}</dl></div>
+        <dl class="ficha-tec">${ficha.map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Construtora' ? linkConstrutoras(m) : esc(String(v))}</dd></div>`).join('')}</dl></div>
       <aside class="cad-lado" data-r><div class="cad-preco"><span>${pv.rot}</span><b>${pv.val}</b>${ag ? `<a class="cad-ver-un" href="#unidades" data-ir-un>Ver ${ag.total === 1 ? 'a planta' : 'as ' + ag.total + ' plantas e unidades'}</a>` : ''}${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.condicoes ? `<p class="cad-cond">${esc(m.condicoes)}</p>` : ''}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
           <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a>${btnMat('cad-material')}<button class="cad-compart" data-compart>${I.share} Compartilhar este imóvel</button></div>
         <p class="cad-cod">Código do imóvel <b>${esc(m.codigo)}</b></p></aside>
@@ -801,6 +808,51 @@
       <div style="margin-top:40px;display:flex;gap:10px;flex-wrap:wrap"><a class="btn btn-escuro" href="#/atendimento">Falar com a Rei dos Imóveis</a><button class="btn btn-borda" id="copPost">${I.link} Copiar link</button></div></article></div></section>
       ${outros.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><span class="kick">Continue lendo</span><div class="grade" style="margin-top:30px">${outros.map(cardPost).join('')}</div></div></section>` : ''}`;
   }
+  /* ---------- construtoras ---------- */
+  function cardCon(c) {
+    const L = daConstrutora(c); const bg = c.capa || (L[0] && L[0].capa) || 'img/midia_mw6xu99x-055e81dc089d503f.webp';
+    return `<a class="bp con" href="#/construtora/${esc(slugCon(c))}" data-r><img class="bg" src="${esc(bg)}" alt="" loading="lazy">${c.logo ? `<span class="con-lg"><img src="${esc(c.logo)}" alt="${esc(c.nome)}"></span>` : ''}<h3>${esc(c.nome)}</h3><p>${L.length ? `${L.length} ${L.length === 1 ? 'imóvel' : 'imóveis'} com a Rei dos Imóveis` : 'Em breve novos lançamentos'}${c.cidade ? ' · ' + esc(c.cidade) : ''}</p><span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`;
+  }
+  function secConstrutorasHome() {
+    const T = construtoras(); if (!T.length) return '';
+    const D = T.filter((c) => c.destaque); const V = (D.length ? D : T).slice(0, 4);
+    return `<section class="sec"><div class="wrap">
+      <div class="duas-col" style="align-items:end" data-r><div><span class="kick">Construtoras parceiras</span><h2 class="h2">Quem <em>constrói</em> os imóveis que oferecemos</h2></div><div style="text-align:right"><a class="link-seta" href="#/construtoras">Ver todas as construtoras ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div></div>
+      <div class="bairros con-g n${V.length}">${V.map(cardCon).join('')}</div>
+    </div></section>`;
+  }
+  function pgConstrutoras() {
+    const T = construtoras();
+    return cabecalho('Construtoras parceiras', 'As construtoras e incorporadoras dos imóveis que a Rei dos Imóveis oferece no litoral catarinense.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Construtoras') +
+      `<section class="sec compacta"><div class="wrap">${T.length ? `<div class="bairros con-g n${Math.min(T.length, 3)}">${T.map(cardCon).join('')}</div>` : '<div class="vazio"><h3>Em breve</h3><p>As construtoras parceiras vão aparecer aqui.</p></div>'}</div></section>`;
+  }
+  function pgConstrutora(c) {
+    const L = daConstrutora(c);
+    const txt = String(c.texto || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const nums = (c.numeros || []).filter((n) => n && n.valor && n.legenda).slice(0, 3);
+    const site = (() => { try { const u = new URL(String(c.site || '')); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (er) { return ''; } })();
+    const ficha = [['Cidade sede', c.cidade], ['Fundação', c.fundacao], ['Imóveis com a Rei', L.length ? String(L.length) : 'Em breve']].filter(([, v]) => v);
+    const bg = c.capa || (L[0] && L[0].capa) || 'img/midia_mw6xu99x-055e81dc089d503f.webp';
+    return `<section class="cab-pg con-hero"><img src="${esc(bg)}" alt=""><div class="wrap">
+        <nav class="migalha claro"><a href="#/">Início</a> / <a href="#/construtoras">Construtoras</a> / <span>${esc(c.nome)}</span></nav>
+        ${c.logo ? `<span class="con-lg grande"><img src="${esc(c.logo)}" alt="${esc(c.nome)}"></span>` : '<span class="kick claro">Construtora parceira</span>'}
+        <h1>${esc(c.nome)}</h1>${c.frase ? `<p>${esc(c.frase)}</p>` : ''}
+        <div class="con-hero-bt"><a class="btn btn-ouro" href="#imoveis-con" data-ir-con="imoveis-con">Ver imóveis</a><a class="btn btn-borda claro" href="#contato" data-ir-con="contato">Falar com a Rei</a></div></div></section>
+      ${txt.length || ficha.length ? `<section class="det-sec" id="sobre-con"><div class="wrap sobre"><div class="txt" data-r><span class="kick">Sobre a construtora</span><h2 class="h2">Conheça a <em>${esc(c.nome)}</em></h2>${txt.length ? txt.map((t) => `<p>${esc(t)}</p>`).join('') : '<p>Em breve mais informações sobre a construtora.</p>'}${site ? `<a class="link-seta" style="margin-top:22px;display:inline-flex" href="${esc(site)}" target="_blank" rel="noopener">Site oficial da construtora ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a>` : ''}</div>
+        <aside class="ficha" data-r><h4>Ficha</h4>${ficha.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</aside></div></section>` : ''}
+      ${nums.length ? `<section class="con-nums-s"><div class="wrap"><div class="con-nums n${nums.length}">${nums.map((n) => `<div data-r><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div></div></section>` : ''}
+      <section class="det-sec alt" id="imoveis-con"><div class="wrap"><span class="kick">Imóveis com a Rei dos Imóveis</span><h2 class="h2">${L.length ? `Empreendimentos da <em>${esc(c.nome)}</em>` : 'Em breve <em>novos lançamentos</em>'}</h2>
+        ${L.length ? `<div class="grade" style="margin-top:40px">${L.map(cardEmp).join('')}</div>` : `<p class="lead" style="margin-top:16px;max-width:640px">Estamos preparando os próximos empreendimentos da ${esc(c.nome)} com a Rei dos Imóveis. Deixe seus dados abaixo e avisamos você antes de todo mundo.</p>`}</div></section>
+      <section class="det-sec escuro" id="contato"><div class="wrap contato-final">
+        <div data-r><span class="kick">Fale com a Rei dos Imóveis</span><h2 class="h2">Quer conhecer os imóveis da <em>${esc(c.nome)}</em>?</h2>
+        <p class="lead" style="margin-top:16px">Tabela atualizada, unidades disponíveis, lançamentos e condições de pagamento. Deixe seus dados e a gente prepara a conversa certa antes de falar com você.</p></div>
+        <div data-r>${htmlForm({ titulo: 'Fale com a gente sobre a ' + esc(c.nome), dica: 'Os campos de objetivo e faixa de valor nos ajudam a preparar o atendimento certo.', tipo: 'contato', botao: 'Quero conversar', campos: 'completo' })}</div>
+      </div></section>`;
+  }
+  function ligarConstrutora(c) {
+    ligarForms(APP, { empreendimento: 'Construtora ' + c.nome });
+    $$('[data-ir-con]', APP).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const el = document.getElementById(a.dataset.irCon); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (($('.topo') || {}).offsetHeight || 70) + 1, behavior: 'smooth' }); }));
+  }
   function pgCorretor(c) {
     const bio = String(c.bio || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
     const arts = Rei.db.posts.filter((p) => p.autor && p.autor.slug === c.slug);
@@ -852,7 +904,7 @@
       <div><a href="#/" class="marca"><img src="logo-claro.png" alt="Rei dos Imóveis"></a><p style="margin-top:18px;max-width:340px">Cada escolha começa com seus objetivos.<br>Nós ajudamos você a encontrar o caminho.</p>
         <p class="empresa">REI DOS IMOVEIS GESTAO DE VENDAS LTDA<br>CNPJ 41.815.607/0001-07 · CRECI PJ 7475</p>
         <div class="redes"><a href="${esc(c.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="${esc(c.youtube)}" target="_blank" rel="noopener" aria-label="YouTube">${I.yt}</a><a href="${esc(c.linkedin || 'https://www.linkedin.com/company/reidosim%C3%B3veis/home/')}" target="_blank" rel="noopener" aria-label="LinkedIn">${I.li}</a></div></div>
-      <div><h4>Navegue</h4><a href="#/pronto-para-morar">Pronto para morar</a><a href="#/empreendimentos">Apartamentos na planta</a><a href="#/vivapark-porto-belo">VivaPark Porto Belo</a><a href="#/all-resort-porto-belo">ALL WERT</a><a href="#/sobre-nos">Sobre nós</a><a href="#/blog">Blog</a><a href="#/materiais">Materiais</a><a href="#/atendimento">Atendimento</a></div>
+      <div><h4>Navegue</h4><a href="#/pronto-para-morar">Pronto para morar</a><a href="#/empreendimentos">Apartamentos na planta</a><a href="#/vivapark-porto-belo">VivaPark Porto Belo</a><a href="#/all-resort-porto-belo">ALL WERT</a><a href="#/construtoras">Construtoras</a><a href="#/sobre-nos">Sobre nós</a><a href="#/blog">Blog</a><a href="#/materiais">Materiais</a><a href="#/atendimento">Atendimento</a></div>
       <div><h4>Links úteis</h4><a href="#/materiais/masterplan-de-porto-belo">Masterplan de Porto Belo</a><a href="#/materiais/projeto-itajai-2040">Projeto Itajaí 2040</a>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</div>
       <div><h4>Newsletter</h4><p>Receba informações exclusivas e os pré-lançamentos antes de todo mundo.</p>
         <form class="news js-news" novalidate><input name="nome" placeholder="Seu nome" aria-label="Seu nome"><input name="email" type="email" placeholder="Seu e-mail" aria-label="Seu e-mail"><button class="btn btn-ouro" type="submit">Assinar</button></form></div>
@@ -903,6 +955,8 @@
     else if (parts[0] === 'blog') { html = pgBlog(); depois = ligarBlog; nav = 'conteudos'; }
     else if (parts[0] === 'favoritos') { html = pgFavoritos(); depois = () => { const b = $('#enviarFavs'); if (b) b.onclick = () => abrirModal({ titulo: 'Receber informações dos favoritos', dica: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', '), tipo: 'favoritos', botao: 'Enviar', campos: 'curto', extra: { empreendimento: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', ') } }); }; }
     else if (parts[0] === 'atendimento') { html = pgAtendimento(); }
+    else if (parts[0] === 'construtoras' && !parts[1]) { html = pgConstrutoras(); nav = 'construtoras'; }
+    else if (parts[0] === 'construtora' && parts[1]) { const c = acharConstrutora(parts[1]); if (c) { html = pgConstrutora(c); depois = () => ligarConstrutora(c); nav = 'construtoras'; } }
     else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'conteudos'; } }
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="#/">Ir para o início</a><a class="btn btn-borda" href="#/empreendimentos">Ver empreendimentos</a></div></section>`; }
