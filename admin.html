@@ -834,6 +834,8 @@ function modalForm(titulo,corpo,salvar,excluir){
 }
 /* construtoras: página própria no site (/construtora/<slug>), com os imóveis publicados dela */
 function lerImagem(file,M,png){return new Promise((ok,erro)=>{const fr=new FileReader();fr.onerror=erro;fr.onload=()=>{const im=new Image();im.onerror=erro;im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.78))};im.src=fr.result};fr.readAsDataURL(file)})}
+/* abre o cadastro clicado; se não achar, avisa em vez de abrir um formulário novo vazio */
+function abrirCard(lista,id,edita){const x=(id&&id!=='undefined'&&id!=='null')?lista.find(o=>o.id!=null&&o.id!==''&&String(o.id)===String(id)):null;if(!x){toast('Não foi possível abrir este cadastro','Recarregue a página e tente de novo.');return}edita(x)}
 function construtorasTela(){
   const C=(db().construtoras||[]).slice().sort((a,b)=>(a.ordem||99)-(b.ordem||99)||String(a.nome).localeCompare(b.nome));
   const nImoveis=n=>(db().imoveis||[]).filter(m=>!m.excluido&&m.estado==='publicado'&&[m.construtora,m.construtora2].some(x=>slugify(x||'')===slugify(n||''))).length;
@@ -853,7 +855,7 @@ function construtorasTela(){
     <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 8px"><input type="checkbox" id="cat" ${c.ativo!==false?'checked':''}> Publicada no site</label>
     <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:0 0 12px"><input type="checkbox" id="cde" ${c.destaque?'checked':''}> Destaque na página inicial</label>`,
     d=>{const n=$('#cn',d).value.trim();if(!n){toast('Informe o nome da construtora');return false}
-      const sl=slugify(n);if((db().construtoras||[]).some(x=>x.id!==c.id&&x.slug===sl)){toast('Já existe uma construtora com esse nome');return false}
+      const sl=slugify(n);if((db().construtoras||[]).some(x=>String(x.id)!==String(c.id)&&(x.slug||slugify(x.nome||''))===sl)){toast('Já existe uma construtora com esse nome','Edite a existente em vez de criar outra.');return false}
       let site=$('#cs',d).value.trim();if(site){site=urlValida(site);if(site===null){toast('Link do site inválido','Use um endereço completo, como https://www.construtora.com.br');return false}}
       const numeros=[0,1,2].map(i=>({valor:$(`[data-nv="${i}"]`,d).value.trim(),legenda:$(`[data-nl="${i}"]`,d).value.trim()})).filter(x=>x.valor&&x.legenda);
       Rei.salvarConstrutora(Object.assign(c,{nome:n,slug:sl,frase:$('#cf',d).value.trim(),cidade:$('#cc',d).value.trim(),fundacao:$('#ca',d).value.replace(/\D/g,'').slice(0,4),texto:$('#ct',d).value.trim(),numeros,site,
@@ -862,7 +864,7 @@ function construtorasTela(){
     const d=[...document.querySelectorAll('.drawer')].pop();
     $('#cLogoUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.logo=await lerImagem(f,700,true);$('#cLogoP',d).innerHTML=`<img src="${d.dataset.logo}" alt="">`;toast('Logo carregado','Ele é enviado quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}};
     $('#cCapaUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.cap=await lerImagem(f,1800);const im=$('#cCapaP',d);im.src=d.dataset.cap;im.style.display='';toast('Foto carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}}};
-  $('#novo').onclick=()=>edita();$$('[data-c]').forEach(x=>x.onclick=()=>edita(C.find(c=>c.id===x.dataset.c)));
+  $('#novo').onclick=()=>edita();$$('[data-c]').forEach(x=>x.onclick=()=>abrirCard(C,x.dataset.c,edita));
 }
 function materiais(){
   const M=db().materiais;
@@ -871,7 +873,7 @@ function materiais(){
   const edita=m=>{const novo=!m;m=m||{id:Rei.uid(),ativo:true,capa:IMGS[0]};
     modalForm(novo?'Novo material':'Editar material',`<div class="f"><label>Título</label><input id="mt" value="${esc(m.titulo||'')}"></div><div class="f"><label>Resumo</label><textarea id="mr">${esc(m.resumo||'')}</textarea></div><div class="f"><label>Link do material (Google Drive, PDF...)</label><input id="ml" value="${esc(m.link||'')}" placeholder="https://"></div>${seletorImg(m.capa,'mImg',1)}<label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 12px"><input type="checkbox" id="ma" ${m.ativo!==false?'checked':''}> Publicado no site</label>`,
     d=>{const t=$('#mt',d).value.trim();if(!t){toast('Informe o título');return false}Rei.salvarMaterial(Object.assign(m,{titulo:t,slug:m.slug||slugify(t),resumo:$('#mr',d).value.trim(),link:$('#ml',d).value.trim(),capa:d.dataset.capa||$('#mImg',d).value,ativo:$('#ma',d).checked}));toast('Material salvo')},novo?null:()=>Rei.excluirMaterial(m.id))};
-  $('#novo').onclick=()=>edita();$$('[data-m]').forEach(c=>c.onclick=()=>edita(M.find(x=>x.id===c.dataset.m)));
+  $('#novo').onclick=()=>edita();$$('[data-m]').forEach(c=>c.onclick=()=>abrirCard(M,c.dataset.m,edita));
 }
 function blog(){
   const P=db().posts;
@@ -883,7 +885,7 @@ function blog(){
     <div id="paOutro" hidden><div class="f"><label>Nome do autor</label><input id="paNome" value="${esc(p.autor&&!p.autor.email?p.autor.nome||'':'')}"></div><div class="f"><label>Cargo (opcional)</label><input id="paCargo" value="${esc(p.autor&&!p.autor.email?p.autor.cargo||'':'')}" placeholder="Ex.: Consultora de investimentos"></div>
       <div class="perfil-ft">${p.autor&&!p.autor.email&&p.autor.foto?`<img id="paImg" src="${esc(p.autor.foto)}" alt="">`:'<span class="sem" id="paImg">?</span>'}<label class="btn b-linha" style="cursor:pointer">Foto de rosto do autor<input type="file" id="paUp" accept="image/*" hidden></label></div></div><div class="f"><label>Resumo (aparece no card)</label><textarea id="pr" style="min-height:80px">${esc(p.resumo||'')}</textarea></div>${seletorImg(p.capa,'pImg',1)}<div class="f"><label>Texto do artigo (um parágrafo por linha; ## para subtítulo)</label><textarea id="pb" style="min-height:260px">${esc((p.corpo||[]).join('\n\n'))}</textarea></div>`,
     d=>{const t=$('#pt',d).value.trim();if(!t){toast('Informe o título');return false}const au=autorEscolhido(d,p);if(au===false)return false;Rei.salvarPost(Object.assign(p,{autor:au,titulo:t,slug:p.slug||slugify(t),categoria:$('#pc',d).value.trim()||'Mercado imobiliário',data:$('#pd',d).value||p.data,resumo:$('#pr',d).value.trim(),capa:d.dataset.capa||$('#pImg',d).value,corpo:$('#pb',d).value.split(/\n+/).map(x=>x.trim()).filter(Boolean)}));toast('Artigo publicado')},novo?null:()=>Rei.excluirPost(p.id));ligarAutor([...document.querySelectorAll('.drawer')].pop())};
-  $('#novo').onclick=()=>edita();$$('[data-p]').forEach(c=>c.onclick=()=>edita(P.find(x=>x.id===c.dataset.p)));
+  $('#novo').onclick=()=>edita();$$('[data-p]').forEach(c=>c.onclick=()=>abrirCard(P,c.dataset.p,edita));
 }
 function membrosAutores(){return (db().equipe||[]).filter(m=>m.ativo!==false)}
 function autoresOpts(p){const a=p.autor||{};const sel=a.email||(a.nome?'__outro':(membrosAutores().some(m=>m.email===quem())?quem():''));
