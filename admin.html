@@ -577,6 +577,8 @@ function pendencias(m,fase){
   if(fase==='prop')PROP.forEach(([k,l,ob])=>{if(ob&&vazio(m.prop[k]))p.push({k:'p_'+k,l,motivo:'dado do proprietário obrigatório',bloco:'prop'})});
   return p}
 function obrigTotal(m){const req=CAMPOS.filter(c=>c[3]||m.ia[c[0]]).length;return{req,ok:req-pendencias(m).length}}
+/* quem enviou o imóvel para aprovação foi o usuário logado? (o administrador pode aprovar o próprio envio) */
+function enviouEu(m){return String((m.hist||[]).slice().reverse().find(h=>h.para==='aguardando_aprov')?.autor||'').toLowerCase()===String(quem()||'').toLowerCase()}
 function transicao(m,para,motivo){const de=m.estado;m.hist.push({de,para,autor:quem(),em:agoraI(),motivo:motivo||''});m.estado=para;return Rei.salvarImovel(m)}
 let IMF={busca:'',est:'',cid:''};
 /* itens novos que o Ciro adiciona (características, tipos, cidades) ficam salvos para os próximos cadastros */
@@ -704,7 +706,7 @@ function ficha(m){
   const pends=pendencias(m,est==='aguardando_prop'?'prop':null);const {req,ok}=obrigTotal(m);const pct=Math.round(ok/Math.max(1,req)*100);
   const acoes={rascunho_ia:[['abrir','Abrir para conferência','b-escuro']],conferencia:[['salvar','Salvar e continuar depois','b-linha'],['paraProp','Enviar para dados do proprietário','b-escuro',pendencias(m).length?'Resolva as pendências da conferência primeiro':'']],
     aguardando_prop:[['salvar','Salvar','b-linha'],['paraAprov','Enviar para aprovação','b-escuro',pendencias(m,'prop').length?'Faltam campos obrigatórios (veja as pendências)':'']],
-    aguardando_aprov:[['reprovar','Reprovar','b-erro'],['aprovar','Aprovar e publicar','b-ouro',m.hist.slice().reverse().find(h=>h.para==='aguardando_aprov')?.autor===quem()?'Quem enviou para aprovação não pode aprovar. Entre com outro usuário (gerente ou administrador).':'']],
+    aguardando_aprov:[['reprovar','Reprovar','b-erro'],['aprovar','Aprovar e publicar','b-ouro',enviouEu(m)&&papel()!=='administrador'?'Quem enviou para aprovação não pode aprovar. Peça a outro gerente ou ao administrador.':'']],
     publicado:[['salvar','Salvar alterações','b-escuro'],['despublicar','Despublicar','b-erro']],reprovado:[['corrigir','Corrigir e reenviar','b-escuro']]}[est];
   $('#main').innerHTML=`<div class="fx-top"><button class="btn b-linha" id="volta" style="height:34px">← Imóveis</button><div class="fx-id"><b>${esc(m.titulo||'Sem título')}</b><small>${esc(m.codigo)} · responsável: ${esc(m.autor)}${m.empreendimento?' · '+esc(m.empreendimento):''}</small></div><span class="st-b ${ec}">${en}</span>
     ${['rascunho_ia','conferencia'].includes(est)&&req?`<div class="prog"><div><i id="progI" style="width:${pct}%"></i></div><span id="progT">${ok} de ${req} campos obrigatórios conferidos</span><button type="button" id="verPend" ${pends.length?'':'hidden'}>${pends.length} pendência${pends.length>1?'s':''}</button></div>`:''}</div>
@@ -750,7 +752,7 @@ function ficha(m){
     $$('[data-itrm]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('c')){b.classList.add('c');b.textContent='Excluir?';setTimeout(()=>{if(b.isConnected){b.classList.remove('c');b.textContent='✕'}},4000);return}const i=+b.dataset.itrm,x=m.itens[i];m.itens.splice(i,1);gravaItens('item excluído',itemNome(x)+' · '+itemResumo(x),'');toast('Item excluído',itemNome(x))});
   };ligaItens();
   $$('[data-ok]').forEach(b=>b.onclick=()=>{colher();const k=b.dataset.ok,ia=m.ia[k];const ob=(CAMPOS.find(c=>c[0]===k)||[])[3];if(ob&&vazio(m[k])){toast('Preencha o campo antes de confirmar',(CAMPOS.find(c=>c[0]===k)||[])[1]);$('#f_'+k+' [data-k]').focus();return}ia.ok=true;m.edicoes.push({k,l:'Confirmação: '+(CAMPOS.find(c=>c[0]===k)||[])[1],de:'',para:'confirmado',autor:quem(),em:agoraI()});Rei.salvarImovel(m);marcaOk(k);refresca()});
-  const bloqDe=ac=>ac==='paraProp'&&pendencias(m).length?'Resolva as pendências da conferência primeiro':ac==='paraAprov'&&pendencias(m,'prop').length?'Faltam campos obrigatórios (veja as pendências)':(ac==='aprovar'||ac==='reprovar')&&!gestor()?'Só o gerente ou o administrador aprovam imóveis.':ac==='despublicar'&&!gestor()?'Só o gerente ou o administrador despublicam.':ac==='aprovar'&&m.hist.slice().reverse().find(h=>h.para==='aguardando_aprov')?.autor===quem()?'Quem enviou para aprovação não pode aprovar. Entre com outro usuário (gerente ou administrador).':'';
+  const bloqDe=ac=>ac==='paraProp'&&pendencias(m).length?'Resolva as pendências da conferência primeiro':ac==='paraAprov'&&pendencias(m,'prop').length?'Faltam campos obrigatórios (veja as pendências)':(ac==='aprovar'||ac==='reprovar')&&!gestor()?'Só o gerente ou o administrador aprovam imóveis.':ac==='despublicar'&&!gestor()?'Só o gerente ou o administrador despublicam.':ac==='aprovar'&&enviouEu(m)&&papel()!=='administrador'?'Quem enviou para aprovação não pode aprovar. Peça a outro gerente ou ao administrador.':'';
   const refresca=()=>{const ps=pendencias(m,m.estado==='aguardando_prop'?'prop':null);const {req,ok}=obrigTotal(m);
     if($('#progI')){$('#progI').style.width=Math.round(ok/Math.max(1,req)*100)+'%';$('#progT').textContent=ok+' de '+req+' campos obrigatórios conferidos';const vp=$('#verPend');vp.hidden=!ps.length;vp.textContent=ps.length+' pendência'+(ps.length>1?'s':'')}
     $('#pendBox').innerHTML='<b>Pendências que bloqueiam o avanço</b>'+(ps.map(p=>`<button type="button" data-ir="${p.k}">${esc(p.l)} <small>${esc(p.motivo)}</small></button>`).join('')||'<small>Nenhuma. Pode avançar.</small>');
@@ -775,7 +777,7 @@ function ficha(m){
     else if(ac==='reenviar')vai('rascunho_ia','Material de origem incorreto, reenviar','Voltou para Rascunho IA');
     else if(ac==='paraProp')vai('aguardando_prop','','Agora preencha os dados do proprietário');
     else if(ac==='paraAprov')vai('aguardando_aprov','','Enviado para aprovação');
-    else if(ac==='aprovar')vai('publicado','','Aprovado e publicado no site');
+    else if(ac==='aprovar')vai('publicado',enviouEu(m)?'Autoaprovação do administrador (enviou e aprovou)':'','Aprovado e publicado no site');
     else if(ac==='reprovar')motivo('Motivo da reprovação',t=>vai('reprovado',t,'Reprovado e devolvido ao responsável'));
     else if(ac==='despublicar')motivo('Motivo da despublicação',t=>vai('conferencia',t,'Saiu do site e voltou para conferência'));
     else if(ac==='corrigir')vai('conferencia','Correções em andamento','Voltou para conferência');
