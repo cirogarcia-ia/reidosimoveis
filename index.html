@@ -911,6 +911,22 @@ h1,h2,h3{letter-spacing:.01em}
 .bairros.n1{grid-template-columns:1fr}.bairros.n3{grid-template-columns:repeat(3,1fr)}
 @media (max-width:1100px){.bairros.n3{grid-template-columns:1fr 1fr}}
 @media (max-width:900px){.bairros.n1,.bairros.n3{grid-template-columns:1fr}.bp-ficha{grid-template-columns:1fr}.con-lg.bp-lg img{height:56px}}
+
+/* onde atuamos: cards de foto das regiões */
+.regioes-f{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:52px}
+.reg-f{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:3/4.3;color:#fff;display:flex;align-items:flex-end;isolation:isolate;background:#0d2030}
+.reg-f img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.reg-f::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(9,24,37,.92) 0%,rgba(9,24,37,.55) 38%,rgba(9,24,37,.05) 70%)}
+.reg-f:hover img{transform:scale(1.05)}
+.reg-tx{padding:26px 24px 46px}
+.reg-tx h3{font-family:var(--serif);font-weight:500;font-size:clamp(26px,2.2vw,32px);line-height:1.05}
+.reg-tx p{margin-top:12px;font-size:14.5px;line-height:1.55;color:#e8e1d3}
+.reg-link{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-size:11.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:#BB9B63;border-bottom:1px solid rgba(187,155,99,.45);padding-bottom:4px;transition:color .25s,border-color .25s}
+.reg-link:hover{color:#e6cf9f;border-color:#e6cf9f}
+.reg-cred{position:absolute;left:24px;right:24px;bottom:14px;font-size:10px;letter-spacing:.04em;color:rgba(255,255,255,.55);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reg-cred:hover{color:#fff}
+@media (max-width:1100px){.regioes-f{grid-template-columns:1fr 1fr}.reg-f{aspect-ratio:4/4.4}}
+@media (max-width:560px){.regioes-f{grid-template-columns:1fr;gap:14px}.reg-f{aspect-ratio:4/4.2}}
 </style>
 </head>
 <body>

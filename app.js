@@ -686,12 +686,22 @@ ${secConstrutorasHome()}
 
 
   /* onde atuamos: regiões com a contagem de imóveis publicados (página Sobre) */
+  /* onde atuamos: regiões com foto da paisagem (Wikimedia Commons, com crédito), sem imóveis, preços ou contagens */
+  const WM = (cam, arq) => `https://upload.wikimedia.org/wikipedia/commons/thumb/${cam}/${arq}/1280px-${arq}`;
+  const REGIOES = [
+    { nome: 'Praia Brava', cid: 'Itajaí', frase: 'Mar aberto, faixa de areia preservada e natureza entre Itajaí e Balneário Camboriú.', foto: WM('6/6d', 'Praia_Brava_Itaja%C3%AD.jpg'), autor: 'Eduardo Marquetti', lic: 'CC BY-SA 4.0', fonte: 'https://commons.wikimedia.org/wiki/File:Praia_Brava_Itaja%C3%AD.jpg', pos: '50% 60%' },
+    { nome: 'Balneário Camboriú', cid: 'Balneário Camboriú', frase: 'O skyline mais conhecido do país, com vida urbana à beira-mar e o pôr do sol sobre a orla.', foto: WM('d/da', 'Balne%C3%A1rio_Camburi%C3%BA_SC_Brasil_-_Por_do_Sol_visto_da_Via_Interpraias_-_panoramio.jpg'), autor: 'Josue Marinho', lic: 'CC BY 3.0', fonte: 'https://commons.wikimedia.org/wiki/File:Balne%C3%A1rio_Camburi%C3%BA_SC_Brasil_-_Por_do_Sol_visto_da_Via_Interpraias_-_panoramio.jpg', pos: '55% 50%' },
+    { nome: 'Itapema', cid: 'Itapema', frase: 'Orla extensa e mar calmo, com a tranquilidade de uma enseada protegida.', foto: WM('7/7c', 'Praia_de_Itapema_-_Orla.jpg'), autor: 'Rodrigo de Oliveira Santos', lic: 'CC BY-SA 4.0', fonte: 'https://commons.wikimedia.org/wiki/File:Praia_de_Itapema_-_Orla.jpg', pos: '50% 50%' },
+    { nome: 'Porto Belo', cid: 'Porto Belo', frase: 'Baía abrigada, barcos ancorados e qualidade de vida entre praias e natureza.', foto: WM('8/8a', 'Porto_Belo_boats_sunset.jpg'), autor: 'Rachmaninoff', lic: 'CC BY-SA 4.0', fonte: 'https://commons.wikimedia.org/wiki/File:Porto_Belo_boats_sunset.jpg', pos: '50% 55%' },
+  ];
   function secOndeAtuamos() {
-    const imgReg = { 'Praia Brava': 'img/imagens_scenarium_hero.webp', 'Balneário Camboriú': 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Itapema': 'img/midia_muyzyurr-94cfe888b2be5693.webp', 'Porto Belo': 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Tijucas': 'img/midia_muyvd4fh-d3b34addfa8c3498.webp' };
-    const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
     return `<section class="sec escuro" id="onde-atuamos"><div class="wrap">
       <div data-r><span class="kick">Onde atuamos</span><h2 class="h2">O melhor do <em>litoral catarinense</em></h2><p class="lead" style="margin-top:16px">Da Praia Brava a Porto Belo: as cidades que mais se valorizam no litoral de Santa Catarina.</p></div>
-      <div class="regioes">${regs.map(([nome, cid]) => `<a class="reg" href="#/empreendimentos?cidade=${encodeURIComponent(cid)}" data-r><img src="${imgReg[nome]}" alt="" loading="lazy"><div><h3>${nome}</h3></div></a>`).join('')}</div>
+      <div class="regioes-f">${REGIOES.map((r) => `<article class="reg-f" data-r>
+        <img src="${r.foto}" alt="${esc(r.nome)}" loading="lazy" referrerpolicy="no-referrer" style="object-position:${r.pos}">
+        <div class="reg-tx"><h3>${esc(r.nome)}</h3><p>${esc(r.frase)}</p><a class="reg-link" href="#/empreendimentos?cidade=${encodeURIComponent(r.cid)}">Ver empreendimentos ${I.seta.replace('<svg', '<svg width="14" height="14"')}</a></div>
+        <a class="reg-cred" href="${r.fonte}" target="_blank" rel="noopener">Foto: ${esc(r.autor)} · ${esc(r.lic)}</a>
+      </article>`).join('')}</div>
     </div></section>`;
   }
   function cardBairro(b) {
