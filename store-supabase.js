@@ -11,9 +11,9 @@
   const agora = () => new Date().toISOString();
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
-  let DB = { leads: [], posts: [], materiais: [], construtoras: [], config: Object.assign({}, INI.CONFIG_INICIAL), emp: {}, imoveis: [] };
+  let DB = { leads: [], posts: [], materiais: [], construtoras: [], config: Object.assign({}, INI.CONFIG_INICIAL), imoveis: [] };
   let usuario = null, meuPapel = '';
-  DB.equipe = []; DB.empInterno = {}; DB.corretores = [];
+  DB.equipe = []; DB.corretores = [];
   const ouvintes = [];
   const avisa = (ext) => ouvintes.forEach((f) => { try { f(ext); } catch (e) {} });
   const erro = (msg, e) => { console.error(msg, e); window.dispatchEvent(new CustomEvent('rei-erro', { detail: msg })); };
@@ -37,9 +37,8 @@
   /* o código (id) do registro vem da linha do banco quando não está dentro dos dados */
   const comId = (r) => Object.assign({}, r.dados || {}, { id: (r.dados && r.dados.id != null && r.dados.id !== '') ? r.dados.id : r.id });
   async function carregarPublico() {
-    const [cfg, emp, posts, mats, ims, cons] = await Promise.all([
+    const [cfg, posts, mats, ims, cons] = await Promise.all([
       sb.from('config').select('dados').eq('id', 1).maybeSingle(),
-      sb.from('emp_override').select('slug, dados'),
       sb.from('posts').select('id, dados').order('criado_em', { ascending: false }),
       sb.from('materiais').select('id, dados').order('criado_em', { ascending: true }),
       sb.from('imoveis_publicos').select('dados'),
@@ -47,7 +46,6 @@
     ]);
     const conf = (cfg.data && cfg.data.dados) || {};
     DB.config = Object.assign({}, INI.CONFIG_INICIAL, conf);
-    DB.emp = Object.fromEntries((emp.data || []).map((r) => [r.slug, r.dados]));
     DB.posts = (posts.data || []).length || conf.semeado ? (posts.data || []).map(comId) : INI.POSTS_INICIAIS;
     DB.materiais = (mats.data || []).length || conf.semeado ? (mats.data || []).map(comId) : INI.MATERIAIS_INICIAIS;
     DB.imoveis = (ims.data || []).map((r) => r.dados);
@@ -60,7 +58,6 @@
     const r = await sb.from('equipe').select('*').order('criado_em'); DB.equipe = r.data || [];
     DB.corretores = DB.equipe.filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
   }
-  async function lerInterno() { const r = await sb.from('emp_interno').select('slug, dados'); if (!r.error) DB.empInterno = Object.fromEntries((r.data || []).map((x) => [x.slug, x.dados || {}])); }
   let canal = null;
   async function carregarPainel() {
     const [leads, ims, priv] = await Promise.all([
@@ -68,7 +65,7 @@
       sb.from('imoveis').select('dados').order('atualizado_em', { ascending: false }),
       sb.from('config_privada').select('dados').eq('id', 1).maybeSingle(),
     ]);
-    await Promise.all([lerPapel(), lerEquipe(), lerInterno()]);
+    await Promise.all([lerPapel(), lerEquipe()]);
     DB.leads = (leads.data || []).map((r) => Object.assign({ id: r.id, criado_em: r.criado_em }, r.dados));
     DB.imoveis = (ims.data || []).map((r) => r.dados);
     Object.assign(DB.config, (priv.data && priv.data.dados) || {});
@@ -147,13 +144,6 @@
       return l;
     },
     excluirLead(id) { DB.leads = DB.leads.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('leads').delete().eq('id', id))); },
-    empOverride(slug) { return DB.emp[slug] || {}; },
-    empInterno(slug) { return DB.empInterno[slug] || {}; },
-    setEmpInterno(slug, mud) {
-      DB.empInterno[slug] = Object.assign({}, DB.empInterno[slug] || {}, mud); avisa(false);
-      const o = DB.empInterno[slug];
-      enfileira(async () => ok(await sb.from('emp_interno').upsert({ slug, dados: o })));
-    },
     async importarLeads(lista) {
       const linhas = lista.map((d) => { const l = Object.assign({ id: uid(), criado_em: agora(), status: 'novo', lido: false, notas: [] }, d); const x = Object.assign({}, l); delete x.id; delete x.criado_em; return { l, row: { id: l.id, dados: x } }; });
       let n = 0;
@@ -164,11 +154,6 @@
         parte.forEach((p) => { if (!DB.leads.some((x) => x.id === p.l.id)) DB.leads.unshift(p.l); }); n += parte.length;
       }
       avisa(false); return { ok: true, n };
-    },
-    setEmp(slug, mud) {
-      DB.emp[slug] = Object.assign({}, DB.emp[slug] || {}, mud); avisa(false);
-      const o = DB.emp[slug];
-      enfileira(async () => { await subirCampos(o, ['capa', 'bg'], 'empreendimentos'); ok(await sb.from('emp_override').upsert({ slug, dados: o })); });
     },
     setConfig(mud) {
       Object.assign(DB.config, mud); avisa(false);

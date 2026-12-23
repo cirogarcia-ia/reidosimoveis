@@ -291,7 +291,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 (function(){
 const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R=$('#raiz');const EMP=window.REI_EMP||[];
+const R=$('#raiz');
+/* exemplo da conferência da IA (usado só enquanto a IA não está conectada) */
+const EXEMPLO_IA={"nome":"Vitra by Pininfarina","cidade":"Balneário Camboriú","bairro":"Centro","tipo":"Apartamento","estagio":"Pronto","grupo":"","resumo":"Torre de 64 pavimentos assinada pela Pininfarina no Centro de Balneário Camboriú, a 300 m da praia, com apartamentos de cerca de 171,8 m² privativos.","resumoCard":"Torre de 64 pavimentos assinada pela Pininfarina no Centro de Balneário Camboriú, a 300 m da praia, com apartamentos de cerca de 171,8 m² privativos.","capa":"img/midia_vitra-terraco.webp","fotos":[{"src":"img/midia_vitra-terraco.webp","legenda":"Terraço com vista"},{"src":"img/midia_vitra-torre.webp","legenda":"A torre do Vitra"},{"src":"img/midia_vitra-jogos.webp","legenda":"Sala de jogos"},{"src":"img/midia_vitra-planta.webp","legenda":"Planta do apartamento tipo"}],"secoes":[],"stats":[]};
 const TIPOS={importado:'Importado (planilha)',book:'Pediu o book',tabela:'Pediu tabela',contato:'Contato',atendimento:'Atendimento',material:'Material',newsletter:'Newsletter',favoritos:'Favoritos'};
 const STATUS={novo:'Lead',atendimento:'Em contato',qualificado:'Qualificado (morno)',visita:'Visita',proposta:'Proposta',contrato:'Em contrato',fechado:'Fechado',perdido:'Perdido'};
 const ESTAGIOS=['Pré-lançamento','Lançamento','Em obras','Pronto'];
@@ -334,7 +336,7 @@ const PAPEIS={corretor:'Corretor',gerente:'Gerente',administrador:'Administrador
 const papel=()=>Rei.papel?Rei.papel():'administrador';
 const gestor=()=>['administrador','gerente'].includes(papel());
 const nomeDe=em=>{const m=(db().equipe||[]).find(x=>x.email===em);return m?(m.nome||m.email):(em||'')};
-function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['emp','Lançamentos parceiros',ic.emp,'ga'],['construtoras','Construtoras',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
+function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['construtoras','Construtoras',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
 function equipeTela(){
   const E=db().equipe||[];const conta={};db().leads.forEach(l=>{if(l.corretor)conta[l.corretor]=(conta[l.corretor]||0)+1});
   $('#main').innerHTML=`<div class="top"><div><h1>Equipe</h1><div class="sub">Cadastre corretores e gerentes. Cada corretor tem uma página no site com foto, mini bio e redes sociais. Os contatos do site são distribuídos automaticamente entre os corretores ativos, em rodízio.</div></div></div>
@@ -404,7 +406,7 @@ function app(){
   $('#sair').onclick=async()=>{logado=false;try{sessionStorage.removeItem('rei_admin');sessionStorage.removeItem('rei_user')}catch(e){}if(Rei.sair)await Rei.sair();telaLogin()};
   $('#abrirSide').onclick=()=>$('#side').classList.toggle('on');
   if(!abas().some(a=>a[0]===S.aba))S.aba='painel';
-  ({painel,contatos,imoveis:imoveisTela,emp:empTela,construtoras:construtorasTela,materiais,blog,news,cfg:config,equipe:equipeTela})[S.aba]();
+  ({painel,contatos,imoveis:imoveisTela,construtoras:construtorasTela,materiais,blog,news,cfg:config,equipe:equipeTela})[S.aba]();
   window.__tituloPainel=(novos()?`(${novos()}) `:'')+'Painel | Rei dos Imóveis';
 }
 function avisoNotif(){
@@ -646,7 +648,7 @@ function deIA(j,origem,fotosLocais){
   m.hist.push({de:'',para:'rascunho_ia',autor:'IA',em:agoraI(),motivo:'Ficha pré-preenchida a partir de '+(origem.tipo==='drive'?'pasta do Google Drive':'arquivos enviados')});
   return m}
 function exemploIA(){
-  const e=EMP.find(x=>x.slug==='vivapark-porto-belo')||EMP[0];const st=Object.fromEntries((e.stats||[]).map(([a,b])=>[a,b]));
+  const e=EXEMPLO_IA;const st=Object.fromEntries((e.stats||[]).map(([a,b])=>[a,b]));
   const j={campos:{titulo:{valor:e.nome,confianca:'alta',origem:'capa do folder, p. 1'},tipo:{valor:/lote/i.test(e.tipo)?'Terreno / lote':'Apartamento',confianca:'media',origem:'inferido pela IA do texto do folder'},situacao:{valor:e.estagio,confianca:'alta',origem:'apresentação, p. 2'},
     construtora:{valor:e.grupo||'',confianca:e.grupo?'alta':'baixa',origem:e.grupo?'rodapé do folder':'não localizado com segurança'},cidade:{valor:e.cidade,confianca:'alta',origem:'mapa de localização'},bairro:{valor:e.bairro,confianca:'alta',origem:'mapa de localização'},
     area:{valor:null,confianca:'baixa',origem:'metragem em faixa no folder, sem unidade definida'},valor:{valor:null,confianca:'baixa',origem:'tabela de vendas não enviada'},descricao:{valor:[e.resumo,...(e.secoes||[]).slice(0,2).map(s=>s.texto)].filter(Boolean).join('\n\n'),confianca:'media',origem:'textos da apresentação, p. 3 e 4'},
@@ -785,48 +787,14 @@ function ficha(m){
   const ex=$('#excluir');if(ex)ex.onclick=()=>motivo('Motivo da exclusão',t=>{m.excluido=true;m.hist.push({de:m.estado,para:m.estado,autor:quem(),em:agoraI(),motivo:'Excluído: '+t});Rei.salvarImovel(m);toast('Imóvel excluído','O histórico fica guardado');imoveisTela()});
 }
 
-function empTela(){
-  const conta={};db().leads.forEach(l=>{if(l.slug)conta[l.slug]=(conta[l.slug]||0)+1});
-  $('#main').innerHTML=`<div class="top"><div><h1>Lançamentos parceiros</h1><div class="sub">Os empreendimentos que já estavam no site. Clique em Editar para mudar nome, textos, fase, valor e foto de capa.</div></div></div>
-  <div class="card" style="padding:8px 16px;overflow-x:auto"><table class="tabela"><thead><tr><th></th><th>Empreendimento</th><th>Fase</th><th>A partir de</th><th>Destaque</th><th>No site</th><th>Pedidos</th><th></th></tr></thead><tbody>
-  ${EMP.filter(e0=>!Rei.empOverride(e0.slug).excluido).map(e0=>{const o=Rei.empOverride(e0.slug);const e=Object.assign({},e0,o);const at=o.ativo!==false;return`<tr><td><img src="${esc(e.capa)}" alt=""></td><td><b>${esc(e.nome)}</b>${(Rei.empInterno&&(Rei.empInterno(e0.slug).obs||Rei.empInterno(e0.slug).valores))?'<span class="nota-int" title="Tem observações ou valores de uso interno">🔒 interno</span>':''}<br><small style="color:var(--muted)">${esc(e.local)}</small></td>
-  <td><select data-est="${e.slug}">${ESTAGIOS.map(s=>`<option ${e.estagio===s?'selected':''}>${s}</option>`).join('')}</select></td>
-  <td><input data-preco="${e.slug}" placeholder="Ex.: R$ 1,2 mi" value="${esc(o.aPartirDe||'')}"></td>
-  <td><input type="radio" name="dest" data-dest="${e.slug}" ${db().config.destaque===e.slug?'checked':''} style="width:20px;height:20px;accent-color:#b99b65"></td>
-  <td><button class="sw ${at?'on':''}" data-at="${e.slug}" aria-label="Mostrar no site"></button></td><td><b>${conta[e.slug]||0}</b> <a href="index.html#/imovel/${e.slug}" target="_blank" style="color:var(--gold3);font-size:13px;margin-left:6px">ver ↗</a></td><td><button class="btn b-escuro" style="height:34px;padding:0 12px;font-size:13px" data-edp="${e.slug}">Editar</button> <button class="emp-exc" data-exc="${e.slug}">Excluir</button></td></tr>`}).join('')}
-  </tbody></table></div>${EMP.some(e=>Rei.empOverride(e.slug).excluido)?`<div class="card" style="margin-top:14px"><h3>Excluídos</h3><p style="font-size:13.5px;color:var(--muted);margin:4px 0 10px">Não aparecem no site nem nesta lista. Clique para restaurar.</p>${EMP.filter(e=>Rei.empOverride(e.slug).excluido).map(e=>`<button class="btn b-linha" style="height:34px;margin:0 6px 6px 0;font-size:13px" data-rest="${e.slug}">↺ ${esc(Rei.empOverride(e.slug).nome||e.nome)}</button>`).join('')}</div>`:''}`;
-  $$('[data-exc]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('c')){b.classList.add('c');b.textContent='Confirmar exclusão';setTimeout(()=>{if(b.isConnected){b.classList.remove('c');b.textContent='Excluir'}},4000);return}Rei.setEmp(b.dataset.exc,{excluido:true,ativo:false});toast('Lançamento excluído','Saiu do site. Dá para restaurar no fim da lista.');empTela()});
-  $$('[data-rest]').forEach(b=>b.onclick=()=>{Rei.setEmp(b.dataset.rest,{excluido:false,ativo:true});toast('Lançamento restaurado');empTela()});
-  $$('[data-est]').forEach(s=>s.onchange=()=>{Rei.setEmp(s.dataset.est,{estagio:s.value});toast('Fase atualizada')});
-  $$('[data-preco]').forEach(s=>s.onchange=()=>{Rei.setEmp(s.dataset.preco,{aPartirDe:s.value.trim()});toast('Valor atualizado')});
-  $$('[data-dest]').forEach(s=>s.onchange=()=>{Rei.setConfig({destaque:s.dataset.dest});toast('Destaque da página inicial atualizado')});
-  $$('[data-at]').forEach(b=>b.onclick=()=>{const on=!b.classList.contains('on');b.classList.toggle('on',on);Rei.setEmp(b.dataset.at,{ativo:on});toast(on?'Visível no site':'Oculto do site')});
-  $$('[data-edp]').forEach(b=>b.onclick=()=>{const e0=EMP.find(x=>x.slug===b.dataset.edp),o=Rei.empOverride(e0.slug),e=Object.assign({},e0,o);
-    modalForm('Editar '+esc(e.nome),`<div class="f"><label>Nome</label><input id="pNome" value="${esc(e.nome)}"></div>
-      <div class="f"><label>Local (bairro · cidade)</label><input id="pLocal" value="${esc(e.local)}"></div>
-      <div class="f"><label>Frase do card</label><textarea id="pCard" rows="3">${esc(e.resumoCard||'')}</textarea></div>
-      <div class="f"><label>Título da página</label><input id="pTit" value="${esc(e.titulo||'')}"></div>
-      <div class="f"><label>Texto de abertura da página</label><textarea id="pRes" rows="4">${esc(e.resumo||'')}</textarea></div>
-      <div class="f"><label>Tipo</label><select id="pTipo">${['Apartamento','Casa','Lote','Uso misto','Comercial'].map(t=>`<option ${e.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
-      <div class="f"><label>A partir de</label><input id="pPreco" value="${esc(o.aPartirDe||'')}" placeholder="Ex.: R$ 1,2 mi"></div>
-      <div class="interno"><h4>🔒 Uso interno · não aparece no site</h4>
-        <div class="f"><label>Valores</label><textarea id="pIVal" rows="3" placeholder="Ex.: tabela de vendas, comissão, valores negociados">${esc((Rei.empInterno?Rei.empInterno(e0.slug):{}).valores||'')}</textarea></div>
-        <div class="f" style="margin-bottom:0"><label>Observações</label><textarea id="pIObs" rows="4" placeholder="Ex.: contato na incorporadora, condições especiais, unidades reservadas">${esc((Rei.empInterno?Rei.empInterno(e0.slug):{}).obs||'')}</textarea></div>
-        ${(Rei.empInterno&&Rei.empInterno(e0.slug).em)?`<small class="dica" style="display:block;margin-top:8px">Última edição: ${esc(nomeDe(Rei.empInterno(e0.slug).por))} em ${dataHora(Rei.empInterno(e0.slug).em)}</small>`:''}</div>
-      ${seletorImg(e.capa,'pImg')}<div class="f"><label>Ou enviar outra foto de capa</label><input type="file" id="pUp" accept="image/*"></div>
-      ${o.capa||o.nome||o.resumo?'<button type="button" class="btn b-linha" id="pVolta" style="margin-bottom:10px">Voltar aos textos originais</button>':''}`,
-    d=>{const mud={nome:$('#pNome',d).value.trim()||e0.nome,local:$('#pLocal',d).value.trim(),resumoCard:$('#pCard',d).value.trim(),titulo:$('#pTit',d).value.trim(),resumo:$('#pRes',d).value.trim(),tipo:$('#pTipo',d).value,aPartirDe:$('#pPreco',d).value.trim(),capa:d.dataset.capa||$('#pImg',d).value};mud.bg=mud.capa;Rei.setEmp(e0.slug,mud);
-      const iv=$('#pIVal',d).value.trim(),io=$('#pIObs',d).value.trim(),ant=Rei.empInterno?Rei.empInterno(e0.slug):{};
-      if(Rei.setEmpInterno&&(iv!==(ant.valores||'')||io!==(ant.obs||'')))Rei.setEmpInterno(e0.slug,{valores:iv,obs:io,por:quem(),em:new Date().toISOString()});
-      toast('Empreendimento atualizado','Já aparece assim no site')});
-    const d=$('.drawer:last-of-type')||document.querySelector('.drawer');
-    const up=$('#pUp',d);if(up)up.onchange=async ev=>{const f=ev.target.files[0];if(!f)return;d.dataset.capa=await comprimir(f);$('#pImgP',d).src=d.dataset.capa};
-    const pv=$('#pVolta',d);if(pv)pv.onclick=()=>{['nome','local','resumoCard','titulo','resumo','tipo','capa','bg'].forEach(k=>delete db().emp[e0.slug][k]);Rei.setEmp(e0.slug,{});toast('Textos originais de volta');d.querySelector('.x').click()};
-  });
-}
-const IMGS=[...new Set(EMP.flatMap(e=>[e.capa,...(e.fotos||[]).map(f=>f.src)]).filter(Boolean))];
+/* imagens do site para escolher como capa: fotos dos imóveis publicados e dos bairros planejados */
+const fotoSrc=f=>typeof f==='string'?f:(f&&f.src)||'';
+function imgsSite(){const L=[];const add=(src,nome)=>{if(src&&!L.some(x=>x.src===src))L.push({src,nome})};
+  (db().imoveis||[]).filter(m=>!m.excluido&&m.estado==='publicado').forEach(m=>{add(m.capa,m.titulo);(m.fotos||[]).forEach(f=>add(fotoSrc(f),m.titulo))});
+  Object.values(window.REI_HUBS||{}).forEach(h=>{add(h.bg,h.nome);JSON.stringify(h).replace(/img\/[\w.-]+\.webp/g,x=>{add(x,h.nome);return x})});
+  return L}
 const slugify=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-function seletorImg(atual,id,comUpload){const ext=atual&&!IMGS.includes(atual);return `<div class="f"><label>Imagem de capa</label>${comUpload?`<label class="btn b-ouro" style="cursor:pointer;width:100%;margin-bottom:8px">⬆ Enviar imagem do computador<input type="file" accept="image/*" data-up="${id}" hidden></label><small class="dica" style="display:block;margin-bottom:6px">Ou escolha uma das imagens do site:</small>`:''}<select id="${id}">${ext?`<option value="${esc(atual)}" selected>Imagem enviada</option>`:''}${IMGS.map(s=>`<option value="${esc(s)}" ${s===atual?'selected':''}>${esc(EMP.find(e=>e.capa===s||(e.fotos||[]).some(f=>f.src===s))?.nome||'')} · ${esc(s.slice(-14))}</option>`).join('')}</select><img id="${id}P" src="${esc(atual||IMGS[0])}" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px"></div>`}
+function seletorImg(atual,id,comUpload){const IM=imgsSite();const ext=atual&&!IM.some(x=>x.src===atual);return `<div class="f"><label>Imagem de capa</label>${comUpload?`<label class="btn b-ouro" style="cursor:pointer;width:100%;margin-bottom:8px">⬆ Enviar imagem do computador<input type="file" accept="image/*" data-up="${id}" hidden></label><small class="dica" style="display:block;margin-bottom:6px">Ou escolha uma das imagens do site:</small>`:''}<select id="${id}">${ext?`<option value="${esc(atual)}" selected>Imagem enviada</option>`:''}${IM.map(({src:s,nome})=>`<option value="${esc(s)}" ${s===atual?'selected':''}>${esc(nome||'')} · ${esc(s.slice(-14))}</option>`).join('')}</select><img id="${id}P" src="${esc(atual||(IM[0]||{}).src||"")}" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-top:8px"></div>`}
 function modalForm(titulo,corpo,salvar,excluir){
   const ov=document.createElement('div');ov.className='ov';const d=document.createElement('div');d.className='drawer';
   d.innerHTML=`<div class="hd"><h2>${titulo}</h2><button class="x">${ic.x}</button></div><div class="bd">${corpo}<div class="bts" style="margin-top:10px"><button class="btn b-escuro" id="ok">Salvar</button>${excluir?'<button class="btn b-erro" id="exc" style="margin-left:auto">Excluir</button>':''}</div></div>`;
@@ -883,7 +851,7 @@ function materiais(){
   const M=db().materiais;
   $('#main').innerHTML=`<div class="top"><div><h1>Materiais</h1><div class="sub">Materiais gratuitos do site. O cliente deixa os dados para liberar o acesso, e o contato cai em Contatos.</div></div><div class="acoes"><button class="btn b-ouro" id="novo">Novo material</button></div></div>
   <div class="grid-c">${M.map(m=>`<div class="card cpost" data-m="${m.id}" style="cursor:pointer"><img src="${esc(m.capa)}" alt=""><div class="in"><small>${m.ativo!==false?'Publicado':'Oculto'}</small><b>${esc(m.titulo)}</b><small>${esc(m.resumo)}</small></div></div>`).join('')||'<div class="vazio"><b>Nenhum material</b></div>'}</div>`;
-  const edita=m=>{const novo=!m;m=m||{id:Rei.uid(),ativo:true,capa:IMGS[0]};
+  const edita=m=>{const novo=!m;m=m||{id:Rei.uid(),ativo:true,capa:(imgsSite()[0]||{}).src||''};
     modalForm(novo?'Novo material':'Editar material',`<div class="f"><label>Título</label><input id="mt" value="${esc(m.titulo||'')}"></div><div class="f"><label>Resumo</label><textarea id="mr">${esc(m.resumo||'')}</textarea></div><div class="f"><label>Link do material (Google Drive, PDF...)</label><input id="ml" value="${esc(m.link||'')}" placeholder="https://"></div>${seletorImg(m.capa,'mImg',1)}<label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 12px"><input type="checkbox" id="ma" ${m.ativo!==false?'checked':''}> Publicado no site</label>`,
     d=>{const t=$('#mt',d).value.trim();if(!t){toast('Informe o título');return false}Rei.salvarMaterial(Object.assign(m,{titulo:t,slug:m.slug||slugify(t),resumo:$('#mr',d).value.trim(),link:$('#ml',d).value.trim(),capa:d.dataset.capa||$('#mImg',d).value,ativo:$('#ma',d).checked}));toast('Material salvo')},novo?null:()=>Rei.excluirMaterial(m.id))};
   $('#novo').onclick=()=>edita();$$('[data-m]').forEach(c=>c.onclick=()=>abrirCard(M,c.dataset.m,edita));
@@ -892,7 +860,7 @@ function blog(){
   const P=db().posts;
   $('#main').innerHTML=`<div class="top"><div><h1>Blog</h1><div class="sub">Publique artigos no site. Use ## no começo da linha para criar um subtítulo.</div></div><div class="acoes"><button class="btn b-ouro" id="novo">Novo artigo</button></div></div>
   <div class="grid-c">${P.map(p=>`<div class="card cpost" data-p="${p.id}" style="cursor:pointer"><img src="${esc(p.capa)}" alt=""><div class="in"><small>${esc(p.categoria)} · ${new Date(p.data+'T12:00').toLocaleDateString('pt-BR')}</small><b>${esc(p.titulo)}</b><small>${esc(p.resumo)}</small></div></div>`).join('')}</div>`;
-  const edita=p=>{const novo=!p;p=p||{id:Rei.uid(),data:new Date().toISOString().slice(0,10),categoria:'Mercado imobiliário',capa:IMGS[0],corpo:[]};
+  const edita=p=>{const novo=!p;p=p||{id:Rei.uid(),data:new Date().toISOString().slice(0,10),categoria:'Mercado imobiliário',capa:(imgsSite()[0]||{}).src||'',corpo:[]};
     modalForm(novo?'Novo artigo':'Editar artigo',`<div class="f"><label>Título</label><input id="pt" value="${esc(p.titulo||'')}"></div><div class="f"><label>Categoria</label><input id="pc" value="${esc(p.categoria)}" list="cats"><datalist id="cats"><option>Mercado imobiliário</option><option>Guia do comprador</option><option>Investimento imobiliário</option></datalist></div><div class="f"><label>Data</label><input type="date" id="pd" value="${esc(p.data)}"></div>
     <div class="f"><label>Autor do artigo</label><select id="pa">${autoresOpts(p)}</select><small class="dica" id="paDica" style="display:block;margin-top:6px"></small></div>
     <div id="paOutro" hidden><div class="f"><label>Nome do autor</label><input id="paNome" value="${esc(p.autor&&!p.autor.email?p.autor.nome||'':'')}"></div><div class="f"><label>Cargo (opcional)</label><input id="paCargo" value="${esc(p.autor&&!p.autor.email?p.autor.cargo||'':'')}" placeholder="Ex.: Consultora de investimentos"></div>

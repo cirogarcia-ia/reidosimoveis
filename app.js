@@ -4,7 +4,6 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const APP = $('#app');
-  const EMP_BASE = window.REI_EMP || [];
   const HUBS = window.REI_HUBS || {};
   const CIDADES = ['Balneário Camboriú', 'Itajaí', 'Itapema', 'Porto Belo', 'Tijucas'];
   const ROT_CIDADE = { 'Itajaí': 'Praia Brava' };
@@ -100,9 +99,14 @@
   }
   function emps() {
     const cads = (Rei.db.imoveis || []).filter((m) => !m.excluido && (m.estado ? m.estado === 'publicado' : m.publicado !== false) && !['reservado', 'vendido', 'bloqueado'].includes(m.disp)).sort((a, b) => (b.destaque ? 1 : 0) - (a.destaque ? 1 : 0)).map(cadParaEmp);
-    return cads.concat(EMP_BASE.map((e) => { const o = Rei.empOverride(e.slug); const ed = {}; ['nome', 'local', 'resumoCard', 'titulo', 'resumo', 'tipo', 'capa', 'bg', 'estagio'].forEach((k) => { if (o[k]) ed[k] = o[k]; }); return Object.assign({}, e, ed, { aPartirDe: o.aPartirDe || '', ativo: o.ativo !== false }); }).filter((e) => e.ativo));
+    return cads;
   }
-  const achar = (slug) => { const s = String(slug || ''), l = s.toLowerCase(); return emps().find((e) => e.slug === s) || emps().find((e) => e.modelo === 'cad' && (slugify(e.cad.titulo) === l || slugify(e.codigo) === l)); };
+  /* endereços dos antigos Lançamentos parceiros (removidos em 23/12/2026): levam ao imóvel cadastrado equivalente, ao bairro planejado ou à lista */
+  const ANTIGOS = { 'vitra-by-pininfarina': 'imovel/rdi-027', 'yachthouse-by-pininfarina': 'imovel/rdi-026', 'gt-home-la-citta': 'imovel/rdi-028', 'lagom-pereque': 'imovel/rdi-029', 'scenarium-brava-norte': 'imovel/rdi-006',
+    'vista-jardins-vivapark': 'imovel/rdi-015', 'vertice-vivapark': 'imovel/rdi-022', 'ventura-vivapark': 'imovel/rdi-024', 'videiras-residence-vivapark': 'imovel/rdi-021', 'veleiros-residence-vivapark': 'imovel/rdi-025',
+    'golf-view-all-resort': 'all-resort-porto-belo', 'terra-all-resort': 'all-resort-porto-belo', 'porto-belo-golf': 'all-resort-porto-belo', 'porto-belo-tennis': 'all-resort-porto-belo', 'flores-de-sal': 'empreendimentos', 'shard-tower-3501': 'empreendimentos' };
+  const acharDireto = (slug) => { const s = String(slug || ''), l = s.toLowerCase(); return emps().find((e) => e.slug === s) || emps().find((e) => e.modelo === 'cad' && (slugify(e.cad.titulo) === l || slugify(e.codigo) === l)); };
+  const achar = (slug) => { const e = acharDireto(slug); if (e) return e; const a = ANTIGOS[String(slug || '').toLowerCase()]; return a && a.startsWith('imovel/') ? acharDireto(a.slice(7)) : undefined; };
   /* construtoras: cadastro no painel; os imóveis entram pela escolha da construtora no imóvel */
   const construtoras = () => (Rei.db.construtoras || []).filter((c) => c && c.nome && c.ativo !== false).sort((a, b) => (a.ordem || 99) - (b.ordem || 99) || String(a.nome).localeCompare(b.nome, 'pt-BR'));
   const slugCon = (c) => c.slug || slugify(c.nome);
@@ -282,16 +286,16 @@
   /* ---------- páginas ---------- */
   function pgHome() {
     const E = emps(); const c = cfg();
-    const dest = achar(c.destaque) || E[0];
+    const dest = achar(c.destaque) || E[0] || null;
     const slides = ['lagom-pereque', 'scenarium-brava-norte', 'gt-home-la-citta', 'porto-belo-golf'].map(achar).filter(Boolean);
     const conta = (cid) => E.filter((e) => e.cidade === cid).length;
     const imgReg = { 'Praia Brava': 'img/imagens_scenarium_hero.webp', 'Balneário Camboriú': 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Itapema': 'img/midia_muyzyurr-94cfe888b2be5693.webp', 'Porto Belo': 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Tijucas': 'img/midia_muyvd4fh-d3b34addfa8c3498.webp' };
     const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
-    const destNums = (dest.ficha || []).filter(([k]) => /Área|Suítes|Pavimentos|Dormitórios|Unidades|Lotes/.test(k)).slice(0, 3);
+    const destNums = ((dest && dest.ficha) || []).filter(([k]) => /Área|Suítes|Pavimentos|Dormitórios|Unidades|Lotes/.test(k)).slice(0, 3);
     const lista = E.filter(ABAS_PORT[0][2]).slice(0, 6);
     return `
     <section class="hero hero-v" id="hero">
-      <div class="hero-slides"><img src="${esc((slides[0] || dest).capa)}" alt="" class="on"><div class="hero-video" id="heroVideo"></div></div>
+      <div class="hero-slides"><img src="${esc((slides[0] || dest || { capa: 'img/midia_mw6xtaj7-a8b2313eb6907175.webp' }).capa)}" alt="" class="on"><div class="hero-video" id="heroVideo"></div></div>
       <div class="wrap">
         <h1 class="h-cond"><span><i>O imóvel é o último passo.</i></span><span><i>Tudo que importa acontece antes.</i></span></h1>
         <p class="sub">Cada escolha começa com seus objetivos. <b>Nós ajudamos você a encontrar o caminho.</b></p>
@@ -306,13 +310,13 @@
 
     <section class="sec" style="padding-top:20px"><div class="wrap">
       <div data-r style="margin-bottom:40px"><span class="kick">Empreendimento em destaque</span></div>
-      <a class="destaque" href="${rotaDe(dest)}" data-r>
+      ${dest ? `<a class="destaque" href="${rotaDe(dest)}" data-r>
         <div class="ft"><img src="${esc(dest.capa)}" alt="${esc(dest.nome)}"></div>
         <div class="tx"><span class="loc">${esc(dest.local)} · ${esc(dest.estagio)}</span><h2>${esc(dest.nome)}</h2>
           ${dest.slogan ? `<div class="serif" style="font-style:italic;font-size:22px;color:var(--gold2)">${esc(dest.slogan)}</div>` : ''}
           <p>${esc(dest.resumo || dest.resumoCard)}</p>
           ${destNums.length ? `<dl class="nums">${destNums.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<div style="height:30px"></div>'}
-          <span class="btn btn-ouro" style="align-self:flex-start">Conhecer o ${esc(dest.nome)} ${I.seta}</span></div></a>
+          <span class="btn btn-ouro" style="align-self:flex-start">Conhecer o ${esc(dest.nome)} ${I.seta}</span></div></a>` : ''}
     </div></section>
 
     <section class="sec" style="padding-top:0"><div class="wrap">
@@ -648,51 +652,6 @@ ${secConstrutorasHome()}
     return `<section class="det-sec"><div class="wrap"><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:40px"><div><span class="kick">Conheça também</span><h2 class="h2">Outros <em>empreendimentos</em></h2></div><a class="link-seta" href="#/empreendimentos">Ver todos ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div><div class="grade">${prox.map(cardEmp).join('')}</div></div></section>`;
   }
 
-  function pgEmp(e) {
-    const nums = (e.ficha || []).filter(([k]) => /Área|Suítes|Pavimentos|Dormitórios|Unidades|Residências|Apartamentos|Áreas/.test(k)).slice(0, 3);
-    const temPl = (e.tipologias || []).length, temDif = (e.diferenciais || []).length || (e.lazer || []).length;
-    const sub = [['empreendimento', 'O empreendimento'], (e.fotos || []).length && ['galeria', 'Galeria'], temPl && ['plantas', 'Plantas'], temDif && ['diferenciais', 'Diferenciais'], e.geo && ['localizacao', 'Localização'], ['contato', 'Fale conosco']].filter(Boolean);
-    const fichaHtml = (e.ficha || []).map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
-    const pl = e.tipologias || [];
-    return `
-    <section class="det-hero"><img src="${esc((e.fotos && e.fotos[0] && e.fotos[0].src) || e.capa)}" alt="${esc(e.nome)}"><div class="wrap">
-      <div class="chips-h">${(e.chips || []).map((c) => `<span>${esc(c)}</span>`).join('')}</div>
-      ${e.slogan ? `<div class="slogan">${esc(e.slogan)}</div>` : ''}<h1>${esc(e.nome)}</h1><p class="res">${esc(e.resumo)}</p>
-      ${nums.length ? `<dl class="nums">${nums.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : '<div style="height:28px"></div>'}
-      <div class="acoes-h"><button class="btn btn-ouro" data-book>${I.doc} Receber o book do ${esc(e.nome)}</button>${ferramentas(e)}</div>
-    </div></section>
-    <nav class="subnav"><div class="wrap">${sub.map(([id, t], i) => `<a href="#sec-${id}" data-sub="${id}" class="${i ? '' : 'on'}">${t}</a>`).join('')}<button class="btn btn-escuro" data-book>Receber o book</button></div></nav>
-    <section class="det-sec" id="empreendimento"><div class="wrap sobre">
-      <div class="txt" data-r><span class="kick">O empreendimento</span><h2 class="h2">${esc(e.nome)}</h2>${(e.texto || []).map((p) => `<p>${esc(p)}</p>`).join('')}${secVideo(e.video, e.capa)}</div>
-      <aside class="ficha" data-r><h4>Ficha técnica</h4>${fichaHtml}</aside>
-    </div>
-    <div class="print-only wrap" style="margin-top:20px">${pl.map((t) => `<p>${esc(t.nome)}: ${esc(t.areaPrivativa)}${t.suites ? ', ' + esc(t.suites) + ' suíte(s)' : ''}${t.vagas ? ', ' + esc(t.vagas) + ' vaga(s)' : ''}</p>`).join('')}<p style="margin-top:14px">Rei dos Imóveis · ${esc(location.href)}</p></div>
-    </section>
-    ${secGaleria(e.fotos)}
-    ${temPl ? `<section class="det-sec" id="plantas"><div class="wrap"><span class="kick">Plantas</span><h2 class="h2">Tipologias e <em>plantas</em></h2>
-      <div class="tabs" role="tablist">${pl.map((t, i) => `<button class="tab ${i ? '' : 'on'}" role="tab" data-pl="${i}">${esc(t.nome)}</button>`).join('')}</div><div id="plCont"></div></div></section>` : ''}
-    ${temDif ? `<section class="det-sec alt" id="diferenciais"><div class="wrap"><span class="kick">Diferenciais</span><h2 class="h2">O que faz dele <em>único</em></h2>
-      ${(e.diferenciais || []).length && (e.lazer || []).length ? `<div class="tabs"><button class="tab on" data-dl="dif">Diferenciais</button><button class="tab" data-dl="laz">Lazer</button></div>` : ''}
-      <ul class="lista-dif" id="difLista"></ul></div></section>` : ''}
-    ${secMapa(e, 'Onde fica', e.locTexto, e.endereco)}
-    ${secContato(e)}${conhecaTambem(e)}`;
-  }
-  function ligarEmp(e) {
-    const root = APP;
-    $$('[data-book]', root).forEach((b) => b.addEventListener('click', () => abrirModal({ titulo: 'Receber o book do ' + esc(e.nome), dica: 'Deixe seus dados e a Rei dos Imóveis envia o material completo para você.', tipo: 'book', botao: 'Receber o material', extra: { empreendimento: e.nome, slug: e.slug }, ok: 'Recebemos seu pedido. O book do ' + e.nome + ' chega para você em breve.' })));
-    ligarForms(root, { empreendimento: e.nome, slug: e.slug });
-    ligarFerr(e, root); ligarGaleria(e.fotos || [], root); ligarVideo(root);
-    const pl = e.tipologias || [];
-    const mostraPl = (i) => { const t = pl[i]; $('#plCont').innerHTML = `<div class="planta"><div><h3>${esc(t.nome)}</h3><dl><div><dt>Área privativa</dt><dd>${esc(t.areaPrivativa || '—')}</dd></div>${t.suites ? `<div><dt>Suítes</dt><dd>${esc(t.suites)}</dd></div>` : ''}${t.vagas ? `<div><dt>Vagas</dt><dd>${esc(t.vagas)}</dd></div>` : ''}</dl><button class="btn btn-escuro" data-bookpl>Receber a tabela desta planta</button></div>${t.planta ? `<div class="img" data-zoom><img src="${esc(t.planta)}" alt="Planta ${esc(t.nome)}"></div>` : ''}</div>`;
-      $('[data-zoom]', $('#plCont'))?.addEventListener('click', () => lightbox([{ src: t.planta, legenda: 'Planta · ' + t.nome }], 0));
-      $('[data-bookpl]').onclick = () => abrirModal({ titulo: 'Tabela: ' + esc(t.nome), dica: e.nome + '. Deixe seus dados e enviamos a tabela e as unidades disponíveis.', tipo: 'tabela', botao: 'Receber a tabela', extra: { empreendimento: e.nome, slug: e.slug, tipologia: t.nome } });
-      $$('[data-pl]').forEach((b) => b.classList.toggle('on', +b.dataset.pl === i)); };
-    if (pl.length) { $$('[data-pl]').forEach((b) => (b.onclick = () => mostraPl(+b.dataset.pl))); mostraPl(0); }
-    const lista = { dif: e.diferenciais || [], laz: e.lazer || [] };
-    const mostraDif = (k) => { $('#difLista').innerHTML = lista[k].map((x) => `<li>${esc(x)}</li>`).join(''); $$('[data-dl]').forEach((b) => b.classList.toggle('on', b.dataset.dl === k)); };
-    if ($('#difLista')) { $$('[data-dl]').forEach((b) => (b.onclick = () => mostraDif(b.dataset.dl))); mostraDif(lista.dif.length ? 'dif' : 'laz'); }
-    ligarSubnav(); ligarMapa(e);
-  }
   function ligarSubnav() {
     const links = $$('.subnav [data-sub]'); if (!links.length) return;
     links.forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const el = document.getElementById(a.dataset.sub); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 128, behavior: 'smooth' }); }));
@@ -954,9 +913,10 @@ ${secConstrutorasHome()}
     else if (parts[0] === 'empreendimentos' && !parts[1]) { html = pgLista(params); depois = ligarLista; nav = 'planta'; }
     else if (parts[0] === 'na-planta') { html = pgLista(params, ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
     else if (parts[0] === 'pronto-para-morar') { html = pgLista(params, ['Pronto para morar', 'Imóveis entregues para você visitar, mudar logo ou alugar, no litoral catarinense.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Imóveis prontos'], 'pronto'); depois = () => ligarLista('pronto'); nav = 'pronto'; }
-    else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e) { html = e.modelo === 'cad' ? pgCad(e) : e.modelo === 'cx' ? pgCx(e) : pgEmp(e); depois = () => (e.modelo === 'cad' ? ligarCad(e) : e.modelo === 'cx' ? ligarCx(e) : ligarEmp(e)); } }
+    else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e) { html = pgCad(e); depois = () => ligarCad(e); } else if (ANTIGOS[parts[1].toLowerCase()]) { location.replace('#/' + ANTIGOS[parts[1].toLowerCase()]); return; } }
     else if (HUBS[parts[0]]) { const e = HUBS[parts[0]]; html = pgCx(e); depois = () => ligarCx(e); }
-    else if (achar(parts[0])) { const e = achar(parts[0]); html = e.modelo === 'cad' ? pgCad(e) : e.modelo === 'cx' ? pgCx(e) : pgEmp(e); depois = () => (e.modelo === 'cad' ? ligarCad(e) : e.modelo === 'cx' ? ligarCx(e) : ligarEmp(e)); }
+    else if (achar(parts[0])) { const e = achar(parts[0]); html = pgCad(e); depois = () => ligarCad(e); }
+    else if (ANTIGOS[String(parts[0] || '').toLowerCase()]) { location.replace('#/' + ANTIGOS[parts[0].toLowerCase()]); return; }
     else if (parts[0] === 'quem-somos' || parts[0] === 'sobre-nos') { html = pgQuem(); nav = 'conteudos'; }
     else if (parts[0] === 'materiais' && parts[1]) { const m = Rei.db.materiais.find((x) => x.slug === parts[1]); if (m) { html = pgMaterial(m); depois = () => { const f = $('.js-form', APP); f.dataset.depois = m.link; f.dataset.ok = 'Acesso liberado. Bom proveito!'; ligarForms(APP, { material: m.titulo }); }; nav = 'materiais'; } }
     else if (parts[0] === 'materiais') { html = pgMateriais(); nav = 'materiais'; }

@@ -81,11 +81,9 @@
     d.posts = d.posts || POSTS_INICIAIS;
     d.materiais = d.materiais || MATERIAIS_INICIAIS;
     d.config = Object.assign({}, CONFIG_INICIAL, d.config || {});
-    d.emp = d.emp || {};
     d.imoveis = d.imoveis || [];
     d.construtoras = d.construtoras || [];
     d.equipe = d.equipe || [];
-    d.empInterno = d.empInterno || {};
     d.corretores = d.equipe.filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
     return d;
   }
@@ -115,11 +113,7 @@
     },
     atualizarLead(id, mud) { const l = DB.leads.find((x) => x.id === id); if (l) { Object.assign(l, mud); salvar(); } return l; },
     excluirLead(id) { DB.leads = DB.leads.filter((x) => x.id !== id); salvar(); },
-    empOverride(slug) { return DB.emp[slug] || {}; },
-    setEmp(slug, mud) { DB.emp[slug] = Object.assign({}, DB.emp[slug] || {}, mud); salvar(); },
     setConfig(mud) { Object.assign(DB.config, mud); salvar(); },
-    empInterno(slug) { return DB.empInterno[slug] || {}; },
-    setEmpInterno(slug, mud) { DB.empInterno[slug] = Object.assign({}, DB.empInterno[slug] || {}, mud); salvar(); },
     importarLeads(lista) {
       const cs = (DB.equipe || []).filter((e) => e.ativo !== false && e.papel === 'corretor');
       lista.forEach((d) => { const l = Object.assign({ id: uid(), criado_em: agora(), status: 'novo', lido: false, notas: [] }, d);
