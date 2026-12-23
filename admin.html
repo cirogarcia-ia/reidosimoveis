@@ -98,6 +98,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .filtros .datas{display:flex;align-items:center;gap:6px}.filtros .datas input{flex:0 0 auto;min-width:0;width:160px}.filtros .datas span{color:var(--muted);font-size:13px}
 .filtros .mais-f{height:42px}
 .atalhos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.lote{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:12px;border:1px solid var(--line);border-radius:14px;background:#fff;min-height:56px}
+.lote.on{border-color:#e2d3b2;background:#faf4e7;position:sticky;top:8px;z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.ck-todos{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;cursor:pointer}.ck-todos input,.ck input{width:20px;height:20px;accent-color:#b99b65;cursor:pointer}
+.lote-ac{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-left:auto}.lote-ac select{height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-size:14px}.lote-ac .btn{height:40px}
+.lote .limpa{background:none;border:0;color:var(--muted);font-size:13px;font-weight:700;text-decoration:underline;cursor:pointer}
+.lote-dica{color:var(--muted);font-size:13px}
+.item.com-sel{grid-template-columns:auto auto 1fr auto}.item .ck{display:flex;align-items:center;padding:8px 2px 8px 6px;cursor:pointer}.item.sel{background:#fbf6ea}
+@media (max-width:900px){.lote.on{top:72px}}
+@media (max-width:700px){.lote-ac{margin-left:0;width:100%}.lote-ac select{flex:1 1 100%}.lote-ac .btn{flex:1}.item.com-sel{gap:10px}}
 .f-ativos{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 14px;min-height:30px}
 .f-conta{font-size:13px;color:var(--muted);margin-right:4px}.f-conta b{color:var(--ink)}
 .f-ativos .chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #e2d3b2;background:#faf4e7;color:#6b5428;font-size:12.5px;font-weight:700;cursor:pointer}
@@ -322,7 +331,7 @@ const ic={
  menu:'<svg class="ico" style="width:26px;height:26px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
  sino:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>'
 };
-let S={aba:'painel',filtro:{status:'',tipo:'',q:'',emp:'',tag:'',vista:'lista',corr:'',lido:'',per:'',de:'',ate:'',mais:false}};
+let S={sel:new Set(),aba:'painel',filtro:{status:'',tipo:'',q:'',emp:'',tag:'',vista:'lista',corr:'',lido:'',per:'',de:'',ate:'',mais:false}};
 let logado=false;try{logado=sessionStorage.getItem('rei_admin')==='1'}catch(e){}
 const db=()=>Rei.db;
 const novos=()=>db().leads.filter(l=>l.status==='novo'&&l.tipo!=='newsletter').length;
@@ -342,22 +351,25 @@ function telaLogin(){
     logado=true;USUARIO=em;conhecidos=new Set(db().leads.map(l=>l.id));try{sessionStorage.setItem('rei_admin','1');sessionStorage.setItem('rei_user',USUARIO)}catch(er){}app()};
   if(Rei.modo==='supabase'){const t=$('.demo-tag');if(t)t.remove()}
 }
-const PAPEIS={corretor:'Corretor',gerente:'Gerente',administrador:'Administrador'};
+const PAPEIS={corretor:'Corretor',marketing:'Marketing',gerente:'Gerente',administrador:'Administrador'};
 const papel=()=>Rei.papel?Rei.papel():'administrador';
-const gestor=()=>['administrador','gerente'].includes(papel());
+const gestor=()=>['administrador','gerente','marketing'].includes(papel());
+/* qualquer pessoa ativa da equipe pode ser responsável por um contato */
+const ativosEquipe=()=>(db().equipe||[]).filter(m=>m.ativo!==false&&m.email).sort((a,b)=>(a.nome||a.email).localeCompare(b.nome||b.email));
+const rotuloMembro=m=>(m.nome||m.email)+' · '+(PAPEIS[m.papel]||m.papel);
 const nomeDe=em=>{const m=(db().equipe||[]).find(x=>String(x.email||'').toLowerCase()===String(em||'').toLowerCase());return m?(m.nome||m.email):(em||'')};
-function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['construtoras','Construtoras',ic.emp,'ga'],['bairros','Bairros planejados',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
+function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cgam'],['contatos','Contatos',ic.contatos,'cgam'],['imoveis','Imóveis',ic.emp,'cgam'],['construtoras','Construtoras',ic.emp,'gam'],['bairros','Bairros planejados',ic.emp,'gam'],['materiais','Materiais',ic.mat,'gam'],['blog','Blog',ic.blog,'gam'],['news','Newsletter',ic.news,'gam'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
 function equipeTela(){
-  const E=db().equipe||[];const conta={};db().leads.forEach(l=>{if(l.corretor)conta[l.corretor]=(conta[l.corretor]||0)+1});
-  $('#main').innerHTML=`<div class="top"><div><h1>Equipe</h1><div class="sub">Cadastre corretores e gerentes. Cada corretor tem uma página no site com foto, mini bio e redes sociais. Os contatos do site são distribuídos automaticamente entre os corretores ativos, em rodízio.</div></div></div>
+  const E=db().equipe||[];const conta={};db().leads.forEach(l=>{if(l.corretor&&l.tipo!=='newsletter'){const k=String(l.corretor).toLowerCase();conta[k]=(conta[k]||0)+1}});
+  $('#main').innerHTML=`<div class="top"><div><h1>Equipe</h1><div class="sub">Cadastre corretores, marketing e gerentes. Cada corretor tem uma página no site com foto, mini bio e redes sociais. Os contatos do site são distribuídos automaticamente entre os corretores ativos, em rodízio. Depois, qualquer pessoa da equipe pode ficar responsável por um contato.</div></div></div>
   <div class="g2 eq-g" style="align-items:start"><div class="card"><h3>Pessoas com acesso</h3>
-    <div class="lista">${E.map(m=>`<div class="item" style="cursor:default;grid-template-columns:auto minmax(0,1fr)"><div class="av" style="${m.perfil&&m.perfil.foto?`background:url('${esc(m.perfil.foto)}') center/cover;color:transparent`:''}">${esc(ini(m.nome||m.email))}</div><div style="min-width:0;flex:1"><b>${esc(m.nome||m.email)}</b> <span class="tag ${m.ativo===false?'t-perdido':m.papel==='administrador'?'t-fechado':m.papel==='gerente'?'t-proposta':'t-atendimento'}">${m.ativo===false?'Desativado':PAPEIS[m.papel]}</span><br><small style="color:var(--muted)">${esc(m.email)}${m.papel==='corretor'?' · '+(conta[m.email]||0)+' contato'+((conta[m.email]||0)===1?'':'s'):''}${m.perfil&&m.perfil.noSite&&m.perfil.slug?` · <a href="index.html#/corretor/${esc(m.perfil.slug)}" target="_blank" style="color:var(--gold3);font-weight:700">página no site ↗</a>`:''}</small></div>
+    <div class="lista">${E.map(m=>`<div class="item" style="cursor:default;grid-template-columns:auto minmax(0,1fr)"><div class="av" style="${m.perfil&&m.perfil.foto?`background:url('${esc(m.perfil.foto)}') center/cover;color:transparent`:''}">${esc(ini(m.nome||m.email))}</div><div style="min-width:0;flex:1"><b>${esc(m.nome||m.email)}</b> <span class="tag ${m.ativo===false?'t-perdido':m.papel==='administrador'?'t-fechado':m.papel==='gerente'?'t-proposta':m.papel==='marketing'?'t-visita':'t-atendimento'}">${m.ativo===false?'Desativado':PAPEIS[m.papel]}</span><br><small style="color:var(--muted)">${esc(m.email)}${(n=>' · '+n+' contato'+(n===1?'':'s'))(conta[String(m.email).toLowerCase()]||0)}${m.perfil&&m.perfil.noSite&&m.perfil.slug?` · <a href="index.html#/corretor/${esc(m.perfil.slug)}" target="_blank" style="color:var(--gold3);font-weight:700">página no site ↗</a>`:''}</small></div>
       ${m.email===quem()?`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1;padding-left:52px"><small style="color:var(--muted)">você</small><button class="btn b-linha" style="height:36px;padding:0 12px;font-size:13px" data-pf="${esc(m.email)}">Página do corretor</button></div>`:`<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;grid-column:1/-1;padding-left:52px"><button class="btn b-linha" style="height:36px;padding:0 12px;font-size:13px" data-pf="${esc(m.email)}">Página do corretor</button><select data-pp="${esc(m.email)}" style="height:36px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px">${Object.entries(PAPEIS).map(([k,t])=>`<option value="${k}" ${m.papel===k?'selected':''}>${t}</option>`).join('')}</select><button class="btn ${m.ativo===false?'b-escuro':'b-erro'}" style="height:36px;padding:0 12px;font-size:13px" data-at="${esc(m.email)}">${m.ativo===false?'Reativar':'Desativar'}</button></div>`}</div>`).join('')||'<p style="color:var(--muted)">Ninguém cadastrado ainda.</p>'}</div></div>
   <div class="card"><h3>Cadastrar pessoa</h3><form id="fEq" novalidate>
     <div class="f"><label>Nome</label><input name="nome" required></div>
     <div class="f"><label>E-mail (é o login)</label><input name="email" type="email" required></div>
     <div class="f"><label>WhatsApp</label><input name="telefone" inputmode="tel" placeholder="(47) 90000-0000"></div>
-    <div class="f"><label>Perfil</label><select name="papel"><option value="corretor">Corretor: vê só os próprios contatos e imóveis; não aprova</option><option value="gerente">Gerente: vê tudo e aprova imóveis</option><option value="administrador">Administrador: acesso total</option></select></div>
+    <div class="f"><label>Perfil</label><select name="papel"><option value="corretor">Corretor: vê só os próprios contatos e imóveis; não aprova</option><option value="marketing">Marketing: vê e distribui todos os contatos, cuida dos conteúdos e aprova imóveis; não recebe contatos no rodízio</option><option value="gerente">Gerente: vê tudo e aprova imóveis</option><option value="administrador">Administrador: acesso total</option></select></div>
     <div class="f"><label>Senha inicial</label><input name="senha" type="text" minlength="6" placeholder="Mínimo 6 caracteres"><small class="dica">Passe a senha para a pessoa. Ela entra em ${esc(location.host||'')}/admin.html.</small></div>
     <div class="pg-corr-box" style="border-top:1px solid var(--line);margin-top:6px;padding-top:14px">
       <h3 style="margin-bottom:4px">Página do corretor no site</h3>
@@ -440,11 +452,46 @@ function painel(){
   <div class="card" style="margin-top:18px"><h3>Últimos contatos</h3>${listaLeads(L.slice(0,6))}</div>`;
   ligarAviso();$$('[data-ir]').forEach(b=>b.onclick=()=>{S.aba=b.dataset.ir;app()});ligarItens();
 }
-function listaLeads(L){
+function listaLeads(L,comSel){
   if(!L.length)return`<div class="vazio"><b>Nenhum contato ainda</b>Quando alguém preencher um formulário no site, aparece aqui na hora.</div>`;
-  return `<div class="lista">${L.map(l=>`<div class="item" data-lead="${l.id}"><div class="av ${l.status==='novo'?'novo':''}">${esc(ini(l.nome))}</div><div style="min-width:0"><b>${esc(l.nome)}</b> <span class="tag tipo">${esc(TIPOS[l.tipo]||l.tipo)}</span>${l.origem?`<span class="tag org">#${esc(l.origem)}</span>`:''}<span class="s">${esc(l.empreendimento||l.material||l.regiao||l.email||l.telefone||'')}${l.objetivo?' · '+esc(l.objetivo):''}${l.faixa?' · '+esc(l.faixa):''}${gestor()&&(db().equipe||[]).length?' · '+(l.corretor?'👤 '+esc(nomeDe(l.corretor)):'sem corretor'):''}</span></div><div class="dir"><span class="tag t-${l.status}">${STATUS[l.status]}</span><br>${quando(l.criado_em)}</div></div>`).join('')}</div>`;
+  return `<div class="lista">${L.map(l=>`<div class="item ${comSel?'com-sel':''} ${comSel&&S.sel.has(l.id)?'sel':''}" data-lead="${l.id}">${comSel?`<label class="ck" title="Selecionar"><input type="checkbox" data-sel="${l.id}" ${S.sel.has(l.id)?'checked':''} aria-label="Selecionar ${esc(l.nome||'contato')}"></label>`:''}<div class="av ${l.status==='novo'?'novo':''}">${esc(ini(l.nome))}</div><div style="min-width:0"><b>${esc(l.nome)}</b> <span class="tag tipo">${esc(TIPOS[l.tipo]||l.tipo)}</span>${l.origem?`<span class="tag org">#${esc(l.origem)}</span>`:''}<span class="s">${esc(l.empreendimento||l.material||l.regiao||l.email||l.telefone||'')}${l.objetivo?' · '+esc(l.objetivo):''}${l.faixa?' · '+esc(l.faixa):''}${gestor()&&(db().equipe||[]).length?' · '+(l.corretor?'👤 '+esc(nomeDe(l.corretor)):'sem responsável'):''}</span></div><div class="dir"><span class="tag t-${l.status}">${STATUS[l.status]}</span><br>${quando(l.criado_em)}</div></div>`).join('')}</div>`;
 }
-function ligarItens(){$$('[data-lead]').forEach(i=>i.onclick=()=>abrirLead(i.dataset.lead))}
+/* seleção em massa: transferir responsável, mudar etapa ou marcar como lido */
+function barraLote(L){const n=L.filter(l=>S.sel.has(l.id)).length;const todos=L.length&&n===L.length;
+  return `<div class="lote ${n?'on':''}" id="lote"><label class="ck-todos"><input type="checkbox" id="selTodos" ${todos?'checked':''} ${L.length?'':'disabled'}> <span>${n?`<b>${n}</b> selecionado${n===1?'':'s'}`:`Selecionar todos (${L.length})`}</span></label>
+    ${n?`<div class="lote-ac">${gestor()?`<select id="loteResp" aria-label="Transferir para"><option value="">Transferir para…</option><option value="__sem">Sem responsável</option>${ativosEquipe().map(m=>`<option value="${esc(m.email)}">${esc(rotuloMembro(m))}</option>`).join('')}</select>`:''}
+      <select id="loteEtapa" aria-label="Mover para a etapa"><option value="">Mover para a etapa…</option>${Object.entries(STATUS).map(([k,t])=>`<option value="${k}">${t}</option>`).join('')}</select>
+      <button class="btn b-linha" id="loteLido">Marcar como lido</button><button class="limpa" id="loteLimpa">Desmarcar</button></div>`:'<small class="lote-dica">Marque os contatos para transferir, mudar de etapa ou marcar como lidos.</small>'}</div>`}
+function ligarLote(L){
+  $$('[data-sel]').forEach(c=>c.onchange=()=>{c.checked?S.sel.add(c.dataset.sel):S.sel.delete(c.dataset.sel);contatos()});
+  const t=$('#selTodos');if(t)t.onchange=()=>{if(t.checked)L.forEach(l=>S.sel.add(l.id));else S.sel.clear();contatos()};
+  const lp=$('#loteLimpa');if(lp)lp.onclick=()=>{S.sel.clear();contatos()};
+  const alvo=()=>L.filter(l=>S.sel.has(l.id));
+  const r=$('#loteResp');if(r)r.onchange=()=>{const v=r.value;if(!v)return;const em=v==='__sem'?'':v;const A=alvo();
+    confirmaLote(`Transferir ${A.length} contato${A.length===1?'':'s'}?`,`${A.length===1?'O contato selecionado passa':'Os '+A.length+' contatos selecionados passam'} para <b>${esc(em?nomeDe(em):'sem responsável')}</b>.`,'Transferir',
+      ()=>aplicaLote(A,l=>String(l.corretor||'').toLowerCase()===em.toLowerCase()?null:{corretor:em},n=>em?`${n} transferido${n===1?'':'s'} para ${nomeDe(em)}`:`${n} ficaram sem responsável`),()=>{r.value=''})};
+  const e=$('#loteEtapa');if(e)e.onchange=()=>{const st=e.value;if(!st)return;const A=alvo();
+    confirmaLote(`Mover ${A.length} contato${A.length===1?'':'s'}?`,`${A.length===1?'O contato selecionado vai':'Os '+A.length+' contatos selecionados vão'} para a etapa <b>${esc(STATUS[st])}</b>. Fica registrado nas anotações de cada um.`,'Mover',
+      ()=>aplicaLote(A,l=>l.status===st?null:{status:st,notas:(l.notas||[]).concat({t:'Etapa: '+(STATUS[l.status]||'Lead')+' → '+STATUS[st]+' (em lote)',em:new Date().toISOString()})},n=>`${n} movido${n===1?'':'s'} para ${STATUS[st]}`),()=>{e.value=''})};
+  const ld=$('#loteLido');if(ld)ld.onclick=()=>{const A=alvo();aplicaLote(A,l=>l.lido?null:{lido:true},n=>`${n} marcado${n===1?'':'s'} como lido${n===1?'':'s'}`)};
+}
+function confirmaLote(titulo,texto,botao,ir,cancela){
+  const ov=document.createElement('div');ov.className='ov';const d=document.createElement('div');d.className='drawer conf-lote';
+  d.innerHTML=`<div class="hd"><h2>${titulo}</h2><button class="x">${ic.x}</button></div><div class="bd"><p style="font-size:15px;line-height:1.55;margin-bottom:18px">${texto}</p><div class="bts"><button class="btn b-ouro" id="okLote">${botao}</button><button class="btn b-linha" id="naoLote">Cancelar</button></div></div>`;
+  const fecha=ok=>{if(!ok&&cancela)cancela();d.classList.remove('on');ov.classList.remove('on');setTimeout(()=>{d.remove();ov.remove()},300)};
+  ov.onclick=()=>fecha();$('.x',d).onclick=()=>fecha();$('#naoLote',d).onclick=()=>fecha();$('#okLote',d).onclick=()=>{fecha(true);ir()};
+  document.body.append(ov,d);requestAnimationFrame(()=>{ov.classList.add('on');d.classList.add('on')});
+}
+async function aplicaLote(A,mudDe,msg){
+  const itens=A.map(l=>({id:l.id,mud:mudDe(l)})).filter(x=>x.mud);
+  if(!itens.length){toast('Nada para mudar','Os contatos selecionados já estão assim');return}
+  toast('Aplicando…',itens.length+' contato'+(itens.length===1?'':'s'));
+  const r=await Rei.atualizarLeadsLote(itens);
+  S.sel.clear();contatos();
+  if(r.erros)toast(`${r.ok} de ${itens.length} atualizados`,`${r.erros} não ${r.erros===1?'pôde':'puderam'} ser alterado${r.erros===1?'':'s'}. Confira a internet e tente de novo.`);
+  else toast(msg(r.ok),'Pronto');
+}
+function ligarItens(){$$('[data-lead]').forEach(i=>i.onclick=e=>{if(e.target.closest('.ck'))return;abrirLead(i.dataset.lead)})}
 /* filtros de contatos: corretor (só gestores), leitura e período de entrada, além dos que já existiam */
 const PERIODOS={hoje:'Hoje','7':'Últimos 7 dias','30':'Últimos 30 dias','90':'Últimos 90 dias',custom:'Entre datas'};
 const diaLocal=d=>{const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
@@ -459,7 +506,7 @@ function filtraLeads(semStatus){const f=S.filtro;const verCorr=gestor();return d
 function filtrosAtivos(funil){const f=S.filtro;const A=[];
   if(!funil&&f.status)A.push(['status','Etapa: '+STATUS[f.status]]);
   if(f.q)A.push(['q','Busca: “'+f.q+'”']);
-  if(gestor()&&f.corr)A.push(['corr',f.corr==='__sem'?'Sem corretor':'Corretor: '+nomeDe(f.corr)]);
+  if(gestor()&&f.corr)A.push(['corr',f.corr==='__sem'?'Sem responsável':'Responsável: '+nomeDe(f.corr)]);
   if(f.lido)A.push(['lido',f.lido==='nao'?'Não lidos':'Lidos']);
   if(f.per)A.push(['per',f.per==='custom'?'Entrada: '+((f.de?'de '+f.de.split('-').reverse().join('/'):'')+(f.de&&f.ate?' ':'')+(f.ate?'até '+f.ate.split('-').reverse().join('/'):'')||'entre datas'):'Entrada: '+PERIODOS[f.per]]);
   if(f.tipo)A.push(['tipo','Origem: '+TIPOS[f.tipo]]);
@@ -470,26 +517,27 @@ function limpaFiltro(k){const f=S.filtro;if(k==='per'){f.per='';f.de='';f.ate=''
 function contatos(){
   const f=S.filtro;f.vista=f.vista||'lista';const emps=[...new Set(db().leads.map(l=>l.empreendimento).filter(Boolean))].sort();const tags=[...new Set(db().leads.map(l=>l.origem).filter(Boolean))].sort();
   const funil=f.vista==='funil';const L=filtraLeads(funil);
+  {const vis=new Set(L.map(l=>l.id));[...S.sel].forEach(id=>{if(!vis.has(id))S.sel.delete(id)})}
   const T=db().leads.filter(l=>l.tipo!=='newsletter');const todos=T.length;const ativos=filtrosAtivos(funil);
   const semCorr=T.filter(l=>!l.corretor).length,naoLidos=T.filter(l=>!l.lido).length,semana=T.filter(l=>noPeriodo(l,{per:'7'})).length;
   const cc={};T.forEach(l=>{if(l.corretor){const k=String(l.corretor).toLowerCase();cc[k]=(cc[k]||0)+1}});
-  (db().equipe||[]).filter(m=>m.papel==='corretor'&&m.ativo!==false).forEach(m=>{const k=String(m.email||'').toLowerCase();if(k&&!(k in cc))cc[k]=0});
+  ativosEquipe().forEach(m=>{const k=String(m.email||'').toLowerCase();if(k&&!(k in cc))cc[k]=0});
   const corrs=Object.entries(cc).sort((a,b)=>nomeDe(a[0]).localeCompare(nomeDe(b[0])));
   const maisAberto=f.mais||!!(f.tipo||f.tag||f.emp);
   $('#main').innerHTML=`<div class="top"><div><h1>Contatos</h1><div class="sub">${funil?'Arraste os cartões entre as colunas para mudar a etapa do funil.':'Tudo o que os clientes enviam pelo site chega aqui.'}</div></div><div class="acoes"><div class="vis"><button data-vis="lista" class="${funil?'':'on'}">Lista</button><button data-vis="funil" class="${funil?'on':''}">Funil</button></div>${gestor()?'<button class="btn b-ouro" id="imp">Importar planilha</button>':''}<button class="btn b-linha" id="csv">Exportar (CSV)</button></div></div>
   ${avisoNotif()}
   ${funil?'':`<div class="filtros">${[['','Todos'],...Object.entries(STATUS)].map(([k,t])=>`<button class="pill ${f.status===k?'on':''}" data-st="${k}">${t}${k==='novo'&&novos()?' · '+novos():''}</button>`).join('')}</div>`}
-  <div class="atalhos">${gestor()?`<button class="pill ${f.corr==='__sem'?'on':''}" data-at="sem">Sem corretor · ${semCorr}</button>`:''}<button class="pill ${f.lido==='nao'?'on':''}" data-at="naolidos">Não lidos · ${naoLidos}</button><button class="pill ${f.per==='7'?'on':''}" data-at="semana">Novos esta semana · ${semana}</button></div>
+  <div class="atalhos">${gestor()?`<button class="pill ${f.corr==='__sem'?'on':''}" data-at="sem">Sem responsável · ${semCorr}</button>`:''}<button class="pill ${f.lido==='nao'?'on':''}" data-at="naolidos">Não lidos · ${naoLidos}</button><button class="pill ${f.per==='7'?'on':''}" data-at="semana">Novos esta semana · ${semana}</button></div>
   <div class="filtros"><input id="q" placeholder="Buscar por nome, e-mail, telefone, tag..." value="${esc(f.q)}">
-    ${gestor()?`<select id="fc" aria-label="Corretor"><option value="">Todos os corretores</option><option value="__sem" ${f.corr==='__sem'?'selected':''}>Sem corretor (${semCorr})</option>${corrs.map(([em,n])=>`<option value="${esc(em)}" ${f.corr.toLowerCase()===em.toLowerCase()?'selected':''}>${esc(nomeDe(em))} (${n})</option>`).join('')}</select>`:''}
+    ${gestor()?`<select id="fc" aria-label="Responsável"><option value="">Todos os responsáveis</option><option value="__sem" ${f.corr==='__sem'?'selected':''}>Sem responsável (${semCorr})</option>${corrs.map(([em,n])=>{const m=(db().equipe||[]).find(x=>String(x.email).toLowerCase()===em);return `<option value="${esc(em)}" ${f.corr.toLowerCase()===em.toLowerCase()?'selected':''}>${esc(m?rotuloMembro(m):em)} (${n})</option>`}).join('')}</select>`:''}
     <select id="fl" aria-label="Leitura"><option value="">Lidos e não lidos</option><option value="nao" ${f.lido==='nao'?'selected':''}>Não lidos</option><option value="sim" ${f.lido==='sim'?'selected':''}>Lidos</option></select>
     <select id="fp" aria-label="Período de entrada"><option value="">Qualquer data</option>${Object.entries(PERIODOS).map(([k,t])=>`<option value="${k}" ${f.per===k?'selected':''}>${t}</option>`).join('')}</select>
     ${f.per==='custom'?`<span class="datas"><input type="date" id="fde" value="${esc(f.de)}" aria-label="De"><span>a</span><input type="date" id="fate" value="${esc(f.ate)}" aria-label="Até"></span>`:''}
     <button class="btn b-linha mais-f" id="maisF" aria-expanded="${maisAberto?'true':'false'}">${maisAberto?'Menos filtros':'Mais filtros'}</button></div>
   ${maisAberto?`<div class="filtros"><select id="ft"><option value="">Todas as origens</option>${Object.entries(TIPOS).filter(([k])=>k!=='newsletter').map(([k,t])=>`<option value="${k}" ${f.tipo===k?'selected':''}>${t}</option>`).join('')}</select>${tags.length?`<select id="fg"><option value="">Todas as tags</option>${tags.map(t=>`<option ${f.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`:''}<select id="fe"><option value="">Todos os empreendimentos</option>${emps.map(e=>`<option ${f.emp===e?'selected':''}>${esc(e)}</option>`).join('')}</select></div>`:''}
   <div class="f-ativos"><span class="f-conta" id="fConta"><b>${L.length}</b> de ${todos} contatos</span>${ativos.map(([k,t])=>`<button class="chip" data-tira="${k}" title="Tirar este filtro">${esc(t)} <span aria-hidden="true">×</span></button>`).join('')}${ativos.length?'<button class="limpa" id="limpaF">Limpar filtros</button>':''}</div>
-  ${funil?quadroFunil(L):`<div class="card">${listaLeads(L)}</div>`}`;
-  ligarAviso();ligarItens();if(funil)ligarFunil();
+  ${funil?quadroFunil(L):`${barraLote(L)}<div class="card">${listaLeads(L,true)}</div>`}`;
+  ligarAviso();ligarItens();if(funil)ligarFunil();else ligarLote(L);
   $$('[data-vis]').forEach(b=>b.onclick=()=>{f.vista=b.dataset.vis;contatos()});
   $$('[data-st]').forEach(b=>b.onclick=()=>{f.status=b.dataset.st;contatos()});
   $('#q').oninput=e=>{f.q=e.target.value;const p=e.target.selectionStart;contatos();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
@@ -586,12 +634,12 @@ function abrirLead(id){
   const msg=`Olá, ${nome1}! Aqui é ${(papel()==='corretor'?nomeDe(quem()).split(' ')[0]:'')||db().config.corretor||'o Ciro'}, da Rei dos Imóveis. Recebi seu contato pelo site${l.empreendimento?' sobre o '+l.empreendimento:''} e vou te ajudar.`;
   const campo=(t,v,lg)=>v?`<div class="${lg?'l':''}"><span>${t}</span><b>${esc(v)}</b></div>`:'';
   const desenha=()=>{d.innerHTML=`<div class="hd"><div><span class="tag tipo">${esc(TIPOS[l.tipo]||l.tipo)}</span><h2 style="margin-top:8px">${esc(l.nome)}</h2><small style="color:var(--muted)">${dataHora(l.criado_em)}</small></div><button class="x" id="fx">${ic.x}</button></div>
-  <div class="bd">${gestor()?`<div class="f"><label>Corretor responsável</label><select id="corr"><option value="">Sem corretor</option>${(db().equipe||[]).filter(m=>m.ativo!==false&&m.papel==='corretor').map(m=>`<option value="${esc(m.email)}" ${l.corretor===m.email?'selected':''}>${esc(m.nome||m.email)}</option>`).join('')}</select></div>`:''}<div class="f"><label>Status do atendimento</label><select id="st">${Object.entries(STATUS).map(([k,t])=>`<option value="${k}" ${l.status===k?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="bd">${gestor()?`<div class="f"><label>Responsável</label><select id="corr"><option value="">Sem responsável</option>${ativosEquipe().concat(l.corretor&&!ativosEquipe().some(m=>m.email.toLowerCase()===String(l.corretor).toLowerCase())?[{email:l.corretor,nome:nomeDe(l.corretor),papel:'inativo'}]:[]).map(m=>`<option value="${esc(m.email)}" ${String(l.corretor||'').toLowerCase()===m.email.toLowerCase()?'selected':''}>${esc(m.papel==='inativo'?(m.nome||m.email)+' · desativado':rotuloMembro(m))}</option>`).join('')}</select></div>`:''}<div class="f"><label>Status do atendimento</label><select id="st">${Object.entries(STATUS).map(([k,t])=>`<option value="${k}" ${l.status===k?'selected':''}>${t}</option>`).join('')}</select></div>
   <div class="bts">${l.telefone?`<a class="btn b-zap" target="_blank" rel="noopener" href="https://wa.me/55${dig(l.telefone)}?text=${encodeURIComponent(msg)}">${ic.zap} WhatsApp</a><a class="btn b-linha" href="tel:+55${dig(l.telefone)}">${ic.tel} Ligar</a>`:''}${l.email?`<a class="btn b-linha" href="mailto:${esc(l.email)}?subject=${encodeURIComponent('Rei dos Imóveis'+(l.empreendimento?' · '+l.empreendimento:''))}">${ic.mail} E-mail</a>`:''}</div>
   <div class="det">${campo('WhatsApp',l.telefone)}${campo('E-mail',l.email)}${campo('Empreendimento',l.empreendimento,1)}${campo('Planta',l.tipologia,1)}${campo('Material',l.material,1)}${campo('Objetivo',l.objetivo)}${campo('Faixa de valor',l.faixa)}${campo('Cidade',l.cidade)}${campo('Região de interesse',l.regiao)}${campo('Prefere contato por',l.horario)}${campo('Observações',l.mensagem,1)}${campo('Página',l.pagina,1)}</div>
   <h3 style="font-size:14px;font-weight:800">Anotações</h3><ul class="notas">${(l.notas||[]).map(n=>`<li>${esc(n.t)}<small>${dataHora(n.em)}</small></li>`).join('')||'<li style="background:none;padding:6px 0;color:var(--muted)">Nenhuma anotação ainda.</li>'}</ul>
   <div class="f" style="margin-top:12px"><textarea id="nota" placeholder="Ex.: ligou, quer visitar no sábado"></textarea></div><div class="bts"><button class="btn b-escuro" id="addN">Salvar anotação</button><button class="btn b-erro" id="del" style="margin-left:auto">Excluir contato</button></div></div>`;
-  const co=$('#corr',d);if(co)co.onchange=e=>{Rei.atualizarLead(l.id,{corretor:e.target.value});toast(e.target.value?'Contato passado para '+nomeDe(e.target.value):'Contato sem corretor')};
+  const co=$('#corr',d);if(co)co.onchange=e=>{Rei.atualizarLead(l.id,{corretor:e.target.value});toast(e.target.value?'Contato passado para '+nomeDe(e.target.value):'Contato sem responsável')};
   $('#fx',d).onclick=fecha;$('#st',d).onchange=e=>{Rei.atualizarLead(l.id,{status:e.target.value});toast('Status atualizado',STATUS[e.target.value]);};
   $('#addN',d).onclick=()=>{const t=$('#nota',d).value.trim();if(!t)return;l.notas=(l.notas||[]).concat({t,em:new Date().toISOString()});Rei.atualizarLead(l.id,{notas:l.notas});desenha()};
   $('#del',d).onclick=e=>{const b=e.currentTarget;if(b.dataset.c){Rei.excluirLead(l.id);fecha()}else{b.dataset.c=1;b.textContent='Clique de novo para excluir'}};};

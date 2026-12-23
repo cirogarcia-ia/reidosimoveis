@@ -113,6 +113,7 @@
       DB.leads.unshift(l); salvar(); return Promise.resolve(l);
     },
     atualizarLead(id, mud) { const l = DB.leads.find((x) => x.id === id); if (l) { Object.assign(l, mud); salvar(); } return l; },
+    atualizarLeadsLote(itens) { let ok = 0; itens.forEach((it) => { const l = DB.leads.find((x) => x.id === it.id); if (l) { Object.assign(l, it.mud); ok++; } }); salvar(); return Promise.resolve({ ok, erros: itens.length - ok }); },
     excluirLead(id) { DB.leads = DB.leads.filter((x) => x.id !== id); salvar(); },
     setConfig(mud) { Object.assign(DB.config, mud); salvar(); },
     importarLeads(lista) {

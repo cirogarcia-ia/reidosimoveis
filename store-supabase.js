@@ -145,6 +145,19 @@
       enfileira(async () => ok(await sb.from('leads').update({ dados: d }).eq('id', id)));
       return l;
     },
+    /* várias mudanças de uma vez; espera cada uma e conta quantas deram certo */
+    async atualizarLeadsLote(itens) {
+      await fila.catch(() => {});
+      let ok_ = 0, erros = 0;
+      for (const it of itens) {
+        const l = DB.leads.find((x) => x.id === it.id); if (!l) { erros++; continue; }
+        const d = Object.assign({}, l, it.mud); delete d.id; delete d.criado_em;
+        const r = await sb.from('leads').update({ dados: d }).eq('id', it.id).select('id');
+        if (r.error || !r.data || !r.data.length) { erros++; continue; }
+        Object.assign(l, it.mud); ok_++;
+      }
+      avisa(false); return { ok: ok_, erros };
+    },
     excluirLead(id) { DB.leads = DB.leads.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('leads').delete().eq('id', id))); },
     async importarLeads(lista) {
       const linhas = lista.map((d) => { const l = Object.assign({ id: uid(), criado_em: agora(), status: 'novo', lido: false, notas: [] }, d); const x = Object.assign({}, l); delete x.id; delete x.criado_em; return { l, row: { id: l.id, dados: x } }; });
