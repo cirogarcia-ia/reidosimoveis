@@ -191,7 +191,7 @@
     excluirMaterial(id) { DB.materiais = DB.materiais.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('materiais').delete().eq('id', String(id)))); },
     salvarConstrutora(c) {
       const i = DB.construtoras.findIndex((x) => x.id === c.id); if (i >= 0) DB.construtoras[i] = c; else DB.construtoras.push(c); avisa(false);
-      enfileira(async () => { await subirCampos(c, ['logo', 'capa'], 'construtoras'); ok(await sb.from('construtoras').upsert({ id: String(c.id), dados: c })); });
+      enfileira(async () => { await subirCampos(c, ['logo', 'capa', 'midiaImg'], 'construtoras'); ok(await sb.from('construtoras').upsert({ id: String(c.id), dados: c })); });
     },
     excluirConstrutora(id) { DB.construtoras = DB.construtoras.filter((x) => x.id !== id); avisa(false); enfileira(async () => ok(await sb.from('construtoras').delete().eq('id', String(id)))); },
     proximoCodigo() { const n = DB.imoveis.reduce((m, i) => Math.max(m, parseInt(String(i.codigo || '').replace(/\D/g, ''), 10) || 0), 0) + 1; return 'RDI-' + String(n).padStart(3, '0'); },

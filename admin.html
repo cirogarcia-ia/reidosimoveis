@@ -211,7 +211,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .ia-op h3{font-size:18px;margin-bottom:8px}.ia-op p{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:14px}
 .con-card .con-capa{height:150px;background:#0d2030 center/cover;display:flex;align-items:center;justify-content:center;position:relative}.con-card .con-capa::after{content:"";position:absolute;inset:0;background:rgba(13,32,48,.45)}.con-card .con-capa img{aspect-ratio:auto;width:auto;position:relative;z-index:1;max-width:60%;max-height:70px;object-fit:contain}
 .con-logo-p{height:90px;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:#f4f1ea;color:var(--muted);font-size:13px}.con-logo-p img{max-height:70px;max-width:80%;object-fit:contain}
-.con-dica[hidden]{display:none!important}
+.con-dica[hidden],.con-erro[hidden],#cMidRm[hidden]{display:none!important}
+.con-erro{display:block;font-size:12.5px;color:var(--err);margin-top:6px;font-weight:600}
+.con-bloco{font-size:15px;margin:18px 0 6px;padding-top:16px;border-top:1px solid var(--line)}
 .dica{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
 .lista-arq div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;margin-top:6px;font-size:14px;background:#fff}
 .lista-arq small{color:var(--muted);margin-left:6px}.lista-arq button{width:28px;height:28px;border-radius:8px;background:var(--paper)}
@@ -834,6 +836,8 @@ function modalForm(titulo,corpo,salvar,excluir){
 }
 /* construtoras: página própria no site (/construtora/<slug>), com os imóveis publicados dela */
 function lerImagem(file,M,png){return new Promise((ok,erro)=>{const fr=new FileReader();fr.onerror=erro;fr.onload=()=>{const im=new Image();im.onerror=erro;im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(png?c.toDataURL('image/png'):c.toDataURL('image/jpeg',.78))};im.src=fr.result};fr.readAsDataURL(file)})}
+/* vídeo: só links do YouTube */
+function ytLink(u){const t=String(u||'').trim();if(!/^(https?:\/\/)?([\w-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(t))return '';const m=t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/);return m?m[1]:''}
 /* abre o cadastro clicado; se não achar, avisa em vez de abrir um formulário novo vazio */
 function abrirCard(lista,id,edita){const x=(id&&id!=='undefined'&&id!=='null')?lista.find(o=>o.id!=null&&o.id!==''&&String(o.id)===String(id)):null;if(!x){toast('Não foi possível abrir este cadastro','Recarregue a página e tente de novo.');return}edita(x)}
 function construtorasTela(){
@@ -848,7 +852,10 @@ function construtorasTela(){
     <div class="f"><label>Ano de fundação (opcional)</label><input id="ca" inputmode="numeric" value="${esc(c.fundacao||'')}" placeholder="Ex.: 1997"></div>
     <div class="f"><label>Sobre a construtora (um parágrafo por linha)</label><textarea id="ct" style="min-height:180px">${esc(c.texto||'')}</textarea></div>
     <div class="f"><label>Números (opcional, só os que a construtora divulga)</label>${nums.map((n,i)=>`<div style="display:grid;grid-template-columns:110px 1fr;gap:8px;margin-bottom:8px"><input data-nv="${i}" value="${esc(n.valor||'')}" placeholder="Ex.: +40"><input data-nl="${i}" value="${esc(n.legenda||'')}" placeholder="Ex.: obras entregues"></div>`).join('')}</div>
-    <div class="f"><label>Site da construtora (opcional)</label><input id="cs" value="${esc(c.site||'')}" placeholder="https://"></div>
+    <h3 class="con-bloco">Destaque da página (opcional)</h3><small class="dica" style="margin:-4px 0 12px">Aparece ao lado do texto "Sobre". Com vídeo, mostra o vídeo; sem vídeo, a imagem; sem nenhum dos dois, os números em destaque.</small>
+    <div class="f"><label>Vídeo do YouTube (link)</label><input id="cmv" value="${esc(c.midiaVideo||'')}" placeholder="https://www.youtube.com/watch?v=..."><small class="con-erro" id="cmvErro" hidden>Use um link do YouTube, como https://www.youtube.com/watch?v=... ou https://youtu.be/...</small></div>
+    <div class="f"><label>Imagem de destaque</label><img id="cMidP" src="${esc(c.midiaImg||'')}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:8px;${c.midiaImg?'':'display:none'}"><div style="display:flex;gap:8px"><label class="btn b-linha" style="cursor:pointer;flex:1">⬆ Enviar imagem<input type="file" accept="image/*" id="cMidUp" hidden></label><button type="button" class="btn b-linha" id="cMidRm" ${c.midiaImg?'':'hidden'}>Remover imagem</button></div></div>
+    <div class="f"><label>Legenda curta do destaque (até 120 caracteres)</label><input id="cml" maxlength="120" value="${esc(c.midiaLegenda||'')}" placeholder="Ex.: Skyline de Balneário Camboriú com as torres da FG"></div>
     <div class="f"><label>Logo (de preferência PNG com fundo transparente)</label><div class="con-logo-p" id="cLogoP">${c.logo?`<img src="${esc(c.logo)}" alt="">`:'<span>Sem logo</span>'}</div><label class="btn b-linha" style="cursor:pointer;width:100%">⬆ Enviar logo<input type="file" accept="image/*" id="cLogoUp" hidden></label></div>
     <div class="f"><label>Foto de capa (uma obra marcante, na horizontal)</label><img id="cCapaP" src="${esc(c.capa||'')}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:8px;${c.capa?'':'display:none'}"><label class="btn b-linha" style="cursor:pointer;width:100%">⬆ Enviar foto de capa<input type="file" accept="image/*" id="cCapaUp" hidden></label></div>
     <div class="f"><label>Ordem na lista (1 aparece primeiro)</label><input id="co" inputmode="numeric" value="${esc(c.ordem||'')}" placeholder="Ex.: 1"></div>
@@ -856,13 +863,17 @@ function construtorasTela(){
     <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:0 0 12px"><input type="checkbox" id="cde" ${c.destaque?'checked':''}> Destaque na página inicial</label>`,
     d=>{const n=$('#cn',d).value.trim();if(!n){toast('Informe o nome da construtora');return false}
       const sl=slugify(n);if((db().construtoras||[]).some(x=>String(x.id)!==String(c.id)&&(x.slug||slugify(x.nome||''))===sl)){toast('Já existe uma construtora com esse nome','Edite a existente em vez de criar outra.');return false}
-      let site=$('#cs',d).value.trim();if(site){site=urlValida(site);if(site===null){toast('Link do site inválido','Use um endereço completo, como https://www.construtora.com.br');return false}}
+      const mv=$('#cmv',d).value.trim();if(mv&&!ytLink(mv)){$('#cmvErro',d).hidden=false;toast('Link de vídeo inválido','Use um link do YouTube.');return false}
+      const midiaImg=d.dataset.mid==='__rm'?'':(d.dataset.mid||c.midiaImg||'');
       const numeros=[0,1,2].map(i=>({valor:$(`[data-nv="${i}"]`,d).value.trim(),legenda:$(`[data-nl="${i}"]`,d).value.trim()})).filter(x=>x.valor&&x.legenda);
-      Rei.salvarConstrutora(Object.assign(c,{nome:n,slug:sl,frase:$('#cf',d).value.trim(),cidade:$('#cc',d).value.trim(),fundacao:$('#ca',d).value.replace(/\D/g,'').slice(0,4),texto:$('#ct',d).value.trim(),numeros,site,
+      Rei.salvarConstrutora(Object.assign(c,{nome:n,slug:sl,frase:$('#cf',d).value.trim(),cidade:$('#cc',d).value.trim(),fundacao:$('#ca',d).value.replace(/\D/g,'').slice(0,4),texto:$('#ct',d).value.trim(),numeros,midiaVideo:mv,midiaImg,midiaLegenda:$('#cml',d).value.trim().slice(0,120),
         logo:d.dataset.logo||c.logo||'',capa:d.dataset.cap||c.capa||'',ordem:parseInt($('#co',d).value,10)||null,ativo:$('#cat',d).checked,destaque:$('#cde',d).checked}));toast('Construtora salva')},
     novo?null:()=>Rei.excluirConstrutora(c.id));
     const d=[...document.querySelectorAll('.drawer')].pop();
     $('#cLogoUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.logo=await lerImagem(f,700,true);$('#cLogoP',d).innerHTML=`<img src="${d.dataset.logo}" alt="">`;toast('Logo carregado','Ele é enviado quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}};
+    $('#cMidUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.mid=await lerImagem(f,1800);const im=$('#cMidP',d);im.src=d.dataset.mid;im.style.display='';$('#cMidRm',d).hidden=false;toast('Imagem carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}};
+    $('#cMidRm',d).onclick=()=>{d.dataset.mid='__rm';const im=$('#cMidP',d);im.removeAttribute('src');im.style.display='none';$('#cMidRm',d).hidden=true;$('#cMidUp',d).value=''};
+    $('#cmv',d).oninput=()=>{$('#cmvErro',d).hidden=true};
     $('#cCapaUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.cap=await lerImagem(f,1800);const im=$('#cCapaP',d);im.src=d.dataset.cap;im.style.display='';toast('Foto carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}}};
   $('#novo').onclick=()=>edita();$$('[data-c]').forEach(x=>x.onclick=()=>abrirCard(C,x.dataset.c,edita));
 }

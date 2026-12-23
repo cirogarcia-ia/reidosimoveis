@@ -826,23 +826,32 @@ ${secConstrutorasHome()}
     return cabecalho('Construtoras parceiras', 'As construtoras e incorporadoras dos imóveis que a Rei dos Imóveis oferece no litoral catarinense.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Construtoras') +
       `<section class="sec compacta"><div class="wrap">${T.length ? `<div class="bairros con-g n${Math.min(T.length, 3)}">${T.map(cardCon).join('')}</div>` : '<div class="vazio"><h3>Em breve</h3><p>As construtoras parceiras vão aparecer aqui.</p></div>'}</div></section>`;
   }
+  /* vídeo do destaque: só links do YouTube; devolve o código do vídeo ou '' */
+  const ytCon = (u) => { const t = String(u || '').trim(); if (!/^(https?:\/\/)?([\w-]+\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com)\//i.test(t)) return ''; const m = t.match(/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([\w-]{11})/); return m ? m[1] : ''; };
   function pgConstrutora(c) {
     const L = daConstrutora(c);
     const txt = String(c.texto || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
     const nums = (c.numeros || []).filter((n) => n && n.valor && n.legenda).slice(0, 3);
-    const site = (() => { try { const u = new URL(String(c.site || '')); return /^https?:$/.test(u.protocol) ? u.href : ''; } catch (er) { return ''; } })();
-    const ficha = [['Cidade sede', c.cidade], ['Fundação', c.fundacao], ['Imóveis com a Rei', L.length ? String(L.length) : 'Em breve']].filter(([, v]) => v);
     const bg = c.capa || (L[0] && L[0].capa) || 'img/midia_mw6xu99x-055e81dc089d503f.webp';
+    const meta = [c.cidade, c.fundacao && 'desde ' + c.fundacao].filter(Boolean).join(' · ');
+    const yt = ytCon(c.midiaVideo), img = !yt && c.midiaImg ? c.midiaImg : '';
+    const leg = String(c.midiaLegenda || '').trim();
+    const numsHtml = (cls) => `<div class="${cls} n${nums.length}">${nums.map((n) => `<div><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div>`;
+    // espaço de destaque ao lado do texto: vídeo > imagem > números
+    const lado = yt ? `<figure class="con-midia video" data-r><div class="con-video16"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?rel=0" title="${esc(leg || 'Vídeo ' + c.nome)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
+      : img ? `<figure class="con-midia imagem" data-r><div class="con-img"><img src="${esc(img)}" alt="${esc(leg || c.nome)}" loading="lazy"></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
+      : nums.length ? `<aside class="con-painel" data-r><span class="kick claro">${esc(c.nome)} em números</span>${numsHtml('con-painel-n')}${leg ? `<p class="con-painel-leg">${esc(leg)}</p>` : ''}</aside>` : '';
+    const faixaNums = (yt || img) && nums.length;
     return `<section class="cab-pg con-hero"><img src="${esc(bg)}" alt=""><div class="wrap">
         <nav class="migalha claro"><a href="#/">Início</a> / <a href="#/construtoras">Construtoras</a> / <span>${esc(c.nome)}</span></nav>
         ${c.logo ? `<span class="con-lg grande"><img src="${esc(c.logo)}" alt="${esc(c.nome)}"></span>` : '<span class="kick claro">Construtora parceira</span>'}
         <h1>${esc(c.nome)}</h1>${c.frase ? `<p>${esc(c.frase)}</p>` : ''}
         <div class="con-hero-bt"><a class="btn btn-ouro" href="#imoveis-con" data-ir-con="imoveis-con">Ver imóveis</a><a class="btn btn-borda claro" href="#contato" data-ir-con="contato">Falar com a Rei</a></div></div></section>
-      ${txt.length || ficha.length ? `<section class="det-sec" id="sobre-con"><div class="wrap sobre"><div class="txt" data-r><span class="kick">Sobre a construtora</span><h2 class="h2">Conheça a <em>${esc(c.nome)}</em></h2>${txt.length ? txt.map((t) => `<p>${esc(t)}</p>`).join('') : '<p>Em breve mais informações sobre a construtora.</p>'}${site ? `<a class="link-seta" style="margin-top:22px;display:inline-flex" href="${esc(site)}" target="_blank" rel="noopener">Site oficial da construtora ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a>` : ''}</div>
-        <aside class="ficha" data-r><h4>Ficha</h4>${ficha.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</aside></div></section>` : ''}
-      ${nums.length ? `<section class="con-nums-s"><div class="wrap"><div class="con-nums n${nums.length}">${nums.map((n) => `<div data-r><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div></div></section>` : ''}
+      <section class="det-sec" id="sobre-con"><div class="wrap ${lado ? 'con-sobre' : 'con-sobre so-txt'}"><div class="txt" data-r><span class="kick">Sobre a construtora</span><h2 class="h2">Conheça a <em>${esc(c.nome)}</em></h2>${meta ? `<p class="con-meta">${esc(meta)}</p>` : ''}${txt.length ? txt.map((t) => `<p>${esc(t)}</p>`).join('') : '<p>Em breve mais informações sobre a construtora.</p>'}</div>
+        ${lado}</div></section>
+      ${faixaNums ? `<section class="con-nums-s"><div class="wrap">${numsHtml('con-nums')}</div></section>` : ''}
       <section class="det-sec alt" id="imoveis-con"><div class="wrap"><span class="kick">Imóveis com a Rei dos Imóveis</span><h2 class="h2">${L.length ? `Empreendimentos da <em>${esc(c.nome)}</em>` : 'Em breve <em>novos lançamentos</em>'}</h2>
-        ${L.length ? `<div class="grade" style="margin-top:40px">${L.map(cardEmp).join('')}</div>` : `<p class="lead" style="margin-top:16px;max-width:640px">Estamos preparando os próximos empreendimentos da ${esc(c.nome)} com a Rei dos Imóveis. Deixe seus dados abaixo e avisamos você antes de todo mundo.</p>`}</div></section>
+        ${L.length ? `<p class="con-conta">${L.length} ${L.length === 1 ? 'imóvel disponível' : 'imóveis disponíveis'} com a Rei dos Imóveis</p><div class="grade" style="margin-top:34px">${L.map(cardEmp).join('')}</div>` : `<p class="lead" style="margin-top:16px;max-width:640px">Estamos preparando os próximos empreendimentos da ${esc(c.nome)} com a Rei dos Imóveis. Deixe seus dados abaixo e avisamos você antes de todo mundo.</p>`}</div></section>
       <section class="det-sec escuro" id="contato"><div class="wrap contato-final">
         <div data-r><span class="kick">Fale com a Rei dos Imóveis</span><h2 class="h2">Quer conhecer os imóveis da <em>${esc(c.nome)}</em>?</h2>
         <p class="lead" style="margin-top:16px">Tabela atualizada, unidades disponíveis, lançamentos e condições de pagamento. Deixe seus dados e a gente prepara a conversa certa antes de falar com você.</p></div>
