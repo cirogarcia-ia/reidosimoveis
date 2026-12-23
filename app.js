@@ -687,12 +687,11 @@ ${secConstrutorasHome()}
 
   /* onde atuamos: regiões com a contagem de imóveis publicados (página Sobre) */
   function secOndeAtuamos() {
-    const E = emps(); const conta = (cid) => E.filter((e) => e.cidade === cid).length;
     const imgReg = { 'Praia Brava': 'img/imagens_scenarium_hero.webp', 'Balneário Camboriú': 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Itapema': 'img/midia_muyzyurr-94cfe888b2be5693.webp', 'Porto Belo': 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Tijucas': 'img/midia_muyvd4fh-d3b34addfa8c3498.webp' };
     const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
     return `<section class="sec escuro" id="onde-atuamos"><div class="wrap">
       <div data-r><span class="kick">Onde atuamos</span><h2 class="h2">O melhor do <em>litoral catarinense</em></h2><p class="lead" style="margin-top:16px">Da Praia Brava a Porto Belo: as cidades que mais se valorizam no litoral de Santa Catarina.</p></div>
-      <div class="regioes">${regs.map(([nome, cid]) => `<a class="reg" href="#/empreendimentos?cidade=${encodeURIComponent(cid)}" data-r><img src="${imgReg[nome]}" alt="" loading="lazy"><div><span>${conta(cid)} empreendimento${conta(cid) === 1 ? '' : 's'}</span><h3>${nome}</h3></div></a>`).join('')}</div>
+      <div class="regioes">${regs.map(([nome, cid]) => `<a class="reg" href="#/empreendimentos?cidade=${encodeURIComponent(cid)}" data-r><img src="${imgReg[nome]}" alt="" loading="lazy"><div><h3>${nome}</h3></div></a>`).join('')}</div>
     </div></section>`;
   }
   function secBairros() {
