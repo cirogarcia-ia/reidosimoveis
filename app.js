@@ -124,7 +124,7 @@
   let MEMFAV = [];
   function setFavs(a) { MEMFAV = a; try { localStorage.setItem('rei_favs', JSON.stringify(a)); } catch (e) {} contaFav(); }
   function toggleFav(slug) { const f = favs(); const i = f.indexOf(slug); if (i >= 0) f.splice(i, 1); else f.push(slug); setFavs(f); toast(i >= 0 ? 'Removido dos favoritos' : 'Salvo nos favoritos'); return i < 0; }
-  function contaFav() { const n = favs().length; const b = $('#favN'); b.hidden = !n; b.textContent = n; }
+  function contaFav() { const n = favs().length; const b = $('#favN'); if (!b) return; b.hidden = !n; b.textContent = n; }
 
   /* ---------- utilidades ---------- */
   let tt;
@@ -288,9 +288,6 @@
     const E = emps(); const c = cfg();
     const dest = achar(c.destaque) || E[0] || null;
     const slides = ['lagom-pereque', 'scenarium-brava-norte', 'gt-home-la-citta', 'porto-belo-golf'].map(achar).filter(Boolean);
-    const conta = (cid) => E.filter((e) => e.cidade === cid).length;
-    const imgReg = { 'Praia Brava': 'img/imagens_scenarium_hero.webp', 'Balneário Camboriú': 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Itapema': 'img/midia_muyzyurr-94cfe888b2be5693.webp', 'Porto Belo': 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Tijucas': 'img/midia_muyvd4fh-d3b34addfa8c3498.webp' };
-    const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
     const destNums = ((dest && dest.ficha) || []).filter(([k]) => /Área|Suítes|Pavimentos|Dormitórios|Unidades|Lotes/.test(k)).slice(0, 3);
     const lista = E.filter(ABAS_PORT[0][2]).slice(0, 6);
     return `
@@ -325,19 +322,6 @@
         <a class="link-seta" href="#/empreendimentos">Ver todos os ${E.length} empreendimentos ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div>
       <div class="tabs-home" role="tablist">${ABAS_PORT.map(([v,t],i)=>`<button role="tab" class="${i?'':'on'}" data-hf="${v}">${t}</button>`).join('')}<i class="tab-ind"></i></div>
       <div class="grade" id="gradeHome">${lista.map(cardEmp).join('')}</div>
-    </div></section>
-
-    <section class="sec escuro"><div class="wrap">
-      <div data-r><span class="kick">Onde atuamos</span><h2 class="h2">O melhor do <em>litoral catarinense</em></h2><p class="lead" style="margin-top:16px">Da Praia Brava a Porto Belo: as cidades que mais se valorizam no litoral de Santa Catarina.</p></div>
-      <div class="regioes">${regs.map(([nome, cid]) => `<a class="reg" href="#/empreendimentos?cidade=${encodeURIComponent(cid)}" data-r><img src="${imgReg[nome]}" alt="" loading="lazy"><div><span>${conta(cid)} empreendimento${conta(cid) === 1 ? '' : 's'}</span><h3>${nome}</h3></div></a>`).join('')}</div>
-    </div></section>
-
-    <section class="sec"><div class="wrap quem">
-      <div data-r>${retrato()}</div>
-      <div data-r><span class="kick">Quem somos</span><h2 class="h2">Rei dos Imóveis: <em>o litoral</em> que a gente conhece de perto</h2>
-        <p class="lead" style="margin-top:18px">Somos especialistas em imóveis de alto padrão no litoral catarinense. Acompanhamos de perto os lançamentos da Praia Brava, de Balneário Camboriú, Itapema e Porto Belo para apresentar a você as melhores oportunidades para investir no litoral.</p>
-        <div class="pilares"><div class="pil"><b>Valorização</b><span>Empreendimentos nas regiões que mais crescem.</span></div><div class="pil"><b>Segurança</b><span>Incorporadoras sólidas e documentação conferida.</span></div><div class="pil"><b>Rentabilidade</b><span>Imóveis pensados também como investimento.</span></div><div class="pil"><b>Oportunidades</b><span>Pré-lançamentos e condições especiais.</span></div></div>
-        <a class="btn btn-escuro" style="margin-top:30px" href="#/sobre-nos">Conheça a Rei dos Imóveis ${I.seta}</a></div>
     </div></section>
 
     <section class="sec cream" style="background:var(--cream)"><div class="wrap">
@@ -701,9 +685,29 @@ ${secConstrutorasHome()}
     ligarSubnav(); ligarMapa(e);
   }
 
+  /* onde atuamos: regiões com a contagem de imóveis publicados (página Sobre) */
+  function secOndeAtuamos() {
+    const E = emps(); const conta = (cid) => E.filter((e) => e.cidade === cid).length;
+    const imgReg = { 'Praia Brava': 'img/imagens_scenarium_hero.webp', 'Balneário Camboriú': 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Itapema': 'img/midia_muyzyurr-94cfe888b2be5693.webp', 'Porto Belo': 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Tijucas': 'img/midia_muyvd4fh-d3b34addfa8c3498.webp' };
+    const regs = [['Praia Brava', 'Itajaí'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
+    return `<section class="sec escuro" id="onde-atuamos"><div class="wrap">
+      <div data-r><span class="kick">Onde atuamos</span><h2 class="h2">O melhor do <em>litoral catarinense</em></h2><p class="lead" style="margin-top:16px">Da Praia Brava a Porto Belo: as cidades que mais se valorizam no litoral de Santa Catarina.</p></div>
+      <div class="regioes">${regs.map(([nome, cid]) => `<a class="reg" href="#/empreendimentos?cidade=${encodeURIComponent(cid)}" data-r><img src="${imgReg[nome]}" alt="" loading="lazy"><div><span>${conta(cid)} empreendimento${conta(cid) === 1 ? '' : 's'}</span><h3>${nome}</h3></div></a>`).join('')}</div>
+    </div></section>`;
+  }
+  function secBairros() {
+    return `<div class="bairros">${['vivapark-porto-belo', 'all-resort-porto-belo'].map((k) => { const h = HUBS[k]; return `<a class="bp" href="#/${k}" data-r><img class="bg" src="${esc(h.bg)}" alt="" loading="lazy">${h.logo ? `<img class="lg" src="${esc(h.logo)}" alt="${esc(h.nome)}">` : ''}<h3>${esc(h.nome)}</h3><p>${esc(h.resumo)}</p><span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`; }).join('')}</div>`;
+  }
+  function pgBairros() {
+    return cabecalho('Bairros planejados', 'Dois complexos que estão mudando Porto Belo: VivaPark e ALL WERT, com estrutura completa para morar, investir e viver o litoral.', 'img/imagens_vivapark_parque.webp', 'Bairros planejados') +
+      `<section class="sec compacta"><div class="wrap">${secBairros()}</div></section>`;
+  }
   function pgQuem() {
     const princ = [['Clareza', 'Informações transparentes e acessíveis para que cada decisão seja tomada com consciência.'], ['Estratégia', 'Oportunidades analisadas de acordo com os objetivos, as necessidades e o momento de cada comprador.'], ['Proximidade', 'Relações construídas com atenção, disponibilidade e respeito às particularidades de cada cliente.'], ['Conhecimento', 'Estudo contínuo do mercado, das regiões e dos empreendimentos para oferecer orientação consistente.'], ['Responsabilidade', 'A confiança do cliente está acima de qualquer negociação. Cada recomendação deve refletir esse compromisso.']];
-    return cabecalho('Quem somos', 'Mais contexto para decisões mais seguras.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Sobre nós') +
+    return cabecalho('Sobre nós', 'Mais contexto para decisões mais seguras.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Quem somos') +
+    `<section class="sec"><div class="wrap sobre-intro" data-r><span class="kick">Quem somos</span><h2 class="h2">Rei dos Imóveis: <em>o litoral</em> que a gente conhece de perto</h2>
+        <p class="lead" style="margin-top:18px">Somos especialistas em imóveis de alto padrão no litoral catarinense. Acompanhamos de perto os lançamentos da Praia Brava, de Balneário Camboriú, Itapema e Porto Belo para apresentar a você as melhores oportunidades para investir no litoral.</p>
+        <div class="pilares"><div class="pil"><b>Valorização</b><span>Empreendimentos nas regiões que mais crescem.</span></div><div class="pil"><b>Segurança</b><span>Incorporadoras sólidas e documentação conferida.</span></div><div class="pil"><b>Rentabilidade</b><span>Imóveis pensados também como investimento.</span></div><div class="pil"><b>Oportunidades</b><span>Pré-lançamentos e condições especiais.</span></div></div></div></section>` +
     `<section class="sec"><div class="wrap sobre-txt">
       <div class="lado" data-r>${retrato()}
         <span class="kick" style="margin-top:34px">Onde atuamos</span>
@@ -734,7 +738,7 @@ ${secConstrutorasHome()}
       </div>
       <span class="kick" style="margin-top:80px" data-r>Nossos princípios</span>
       <ol class="princ">${princ.map(([t, d], i) => `<li data-r><i>0${i + 1}</i><b>${t}</b><span>${d}</span></li>`).join('')}</ol>
-    </div></section>` + secEquipe() + blocoAtendimento();
+    </div></section>` + secOndeAtuamos() + secEquipe() + blocoAtendimento();
   }
   function pgMateriais() {
     const M = Rei.db.materiais.filter((m) => m.ativo !== false);
@@ -872,7 +876,7 @@ ${secConstrutorasHome()}
       <div><a href="#/" class="marca"><img src="logo-claro.png" alt="Rei dos Imóveis"></a><p style="margin-top:18px;max-width:340px">Cada escolha começa com seus objetivos.<br>Nós ajudamos você a encontrar o caminho.</p>
         <p class="empresa">REI DOS IMOVEIS GESTAO DE VENDAS LTDA<br>CNPJ 41.815.607/0001-07 · CRECI PJ 7475</p>
         <div class="redes"><a href="${esc(c.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="${esc(c.youtube)}" target="_blank" rel="noopener" aria-label="YouTube">${I.yt}</a><a href="${esc(c.linkedin || 'https://www.linkedin.com/company/reidosim%C3%B3veis/home/')}" target="_blank" rel="noopener" aria-label="LinkedIn">${I.li}</a></div></div>
-      <div><h4>Navegue</h4><a href="#/pronto-para-morar">Pronto para morar</a><a href="#/empreendimentos">Apartamentos na planta</a><a href="#/vivapark-porto-belo">VivaPark Porto Belo</a><a href="#/all-resort-porto-belo">ALL WERT</a><a href="#/construtoras">Construtoras</a><a href="#/sobre-nos">Sobre nós</a><a href="#/blog">Blog</a><a href="#/materiais">Materiais</a><a href="#/atendimento">Atendimento</a></div>
+      <div><h4>Navegue</h4><a href="#/empreendimentos">Portfólio</a><a href="#/pronto-para-morar">Prontos</a><a href="#/na-planta">Lançamentos</a><a href="#/construtoras">Construtoras</a><a href="#/bairros-planejados">Bairros planejados</a><a href="#/blog">Blog</a><a href="#/materiais">Materiais</a><a href="#/sobre-nos">Sobre nós</a><a href="#/favoritos">Favoritos</a><a href="#/atendimento">Atendimento</a></div>
       <div><h4>Links úteis</h4><a href="#/materiais/masterplan-de-porto-belo">Masterplan de Porto Belo</a><a href="#/materiais/projeto-itajai-2040">Projeto Itajaí 2040</a>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</div>
       <div><h4>Newsletter</h4><p>Receba informações exclusivas e os pré-lançamentos antes de todo mundo.</p>
         <form class="news js-news" novalidate><input name="nome" placeholder="Seu nome" aria-label="Seu nome"><input name="email" type="email" placeholder="Seu e-mail" aria-label="Seu e-mail"><button class="btn btn-ouro" type="submit">Assinar</button></form></div>
@@ -910,27 +914,28 @@ ${secConstrutorasHome()}
       $('#gaveta').classList.remove('aberta'); window.scrollTo(0, 0); topo(); return;
     }
     if (!parts.length) { html = pgHome(); depois = ligarHome; nav = 'inicio'; }
-    else if (parts[0] === 'empreendimentos' && !parts[1]) { html = pgLista(params); depois = ligarLista; nav = 'planta'; }
+    else if (parts[0] === 'empreendimentos' && !parts[1]) { html = pgLista(params); depois = ligarLista; nav = 'portfolio'; }
+    else if (parts[0] === 'bairros-planejados') { html = pgBairros(); nav = 'bairros'; }
     else if (parts[0] === 'na-planta') { html = pgLista(params, ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
     else if (parts[0] === 'pronto-para-morar') { html = pgLista(params, ['Pronto para morar', 'Imóveis entregues para você visitar, mudar logo ou alugar, no litoral catarinense.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Imóveis prontos'], 'pronto'); depois = () => ligarLista('pronto'); nav = 'pronto'; }
     else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e) { html = pgCad(e); depois = () => ligarCad(e); } else if (ANTIGOS[parts[1].toLowerCase()]) { location.replace('#/' + ANTIGOS[parts[1].toLowerCase()]); return; } }
-    else if (HUBS[parts[0]]) { const e = HUBS[parts[0]]; html = pgCx(e); depois = () => ligarCx(e); }
+    else if (HUBS[parts[0]]) { const e = HUBS[parts[0]]; html = pgCx(e); depois = () => ligarCx(e); nav = 'bairros'; }
     else if (achar(parts[0])) { const e = achar(parts[0]); html = pgCad(e); depois = () => ligarCad(e); }
     else if (ANTIGOS[String(parts[0] || '').toLowerCase()]) { location.replace('#/' + ANTIGOS[parts[0].toLowerCase()]); return; }
-    else if (parts[0] === 'quem-somos' || parts[0] === 'sobre-nos') { html = pgQuem(); nav = 'conteudos'; }
-    else if (parts[0] === 'materiais' && parts[1]) { const m = Rei.db.materiais.find((x) => x.slug === parts[1]); if (m) { html = pgMaterial(m); depois = () => { const f = $('.js-form', APP); f.dataset.depois = m.link; f.dataset.ok = 'Acesso liberado. Bom proveito!'; ligarForms(APP, { material: m.titulo }); }; nav = 'materiais'; } }
-    else if (parts[0] === 'materiais') { html = pgMateriais(); nav = 'materiais'; }
-    else if (parts[0] === 'blog' && parts[1]) { const p = Rei.db.posts.find((x) => x.slug === parts[1]); if (p) { html = pgPost(p); depois = () => $('#copPost').addEventListener('click', () => copiar(urlAtual())); nav = 'blog'; } }
+    else if (parts[0] === 'quem-somos' || parts[0] === 'sobre-nos') { html = pgQuem(); nav = 'sobre'; }
+    else if (parts[0] === 'materiais' && parts[1]) { const m = Rei.db.materiais.find((x) => x.slug === parts[1]); if (m) { html = pgMaterial(m); depois = () => { const f = $('.js-form', APP); f.dataset.depois = m.link; f.dataset.ok = 'Acesso liberado. Bom proveito!'; ligarForms(APP, { material: m.titulo }); }; nav = 'conteudos'; } }
+    else if (parts[0] === 'materiais') { html = pgMateriais(); nav = 'conteudos'; }
+    else if (parts[0] === 'blog' && parts[1]) { const p = Rei.db.posts.find((x) => x.slug === parts[1]); if (p) { html = pgPost(p); depois = () => $('#copPost').addEventListener('click', () => copiar(urlAtual())); nav = 'conteudos'; } }
     else if (parts[0] === 'blog') { html = pgBlog(); depois = ligarBlog; nav = 'conteudos'; }
     else if (parts[0] === 'favoritos') { html = pgFavoritos(); depois = () => { const b = $('#enviarFavs'); if (b) b.onclick = () => abrirModal({ titulo: 'Receber informações dos favoritos', dica: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', '), tipo: 'favoritos', botao: 'Enviar', campos: 'curto', extra: { empreendimento: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', ') } }); }; }
     else if (parts[0] === 'atendimento') { html = pgAtendimento(); }
     else if (parts[0] === 'construtoras' && !parts[1]) { html = pgConstrutoras(); nav = 'construtoras'; }
     else if (parts[0] === 'construtora' && parts[1]) { const c = acharConstrutora(parts[1]); if (c) { html = pgConstrutora(c); depois = () => ligarConstrutora(c); nav = 'construtoras'; } }
-    else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'conteudos'; } }
+    else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'sobre'; } }
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="#/">Ir para o início</a><a class="btn btn-borda" href="#/empreendimentos">Ver empreendimentos</a></div></section>`; }
     APP.innerHTML = html;
-    $$('#nav [data-nav]').forEach((a) => a.classList.toggle('ativo', a.dataset.nav === nav)); $$('.js-wa').forEach((a) => (a.href = waLink())); menusCidade();
+    $$('#nav [data-nav]').forEach((a) => a.classList.toggle('ativo', a.dataset.nav === nav)); $$('.gav-nav a').forEach((a) => a.classList.toggle('ativo', (a.getAttribute('href') || '') === '#/' + parts.join('/'))); $$('.js-wa').forEach((a) => (a.href = waLink())); menusCidade();
     $('#gaveta').classList.remove('aberta');
     window.scrollTo(0, 0); topo();
     if (depois) depois(); ligarFavs(APP); ligarForms(APP); revelar();
