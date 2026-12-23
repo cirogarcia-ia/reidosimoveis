@@ -95,6 +95,15 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .filtros{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .filtros input,.filtros select{height:42px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;outline:0}
 .filtros input{flex:1;min-width:200px}
+.filtros .datas{display:flex;align-items:center;gap:6px}.filtros .datas input{flex:0 0 auto;min-width:0;width:160px}.filtros .datas span{color:var(--muted);font-size:13px}
+.filtros .mais-f{height:42px}
+.atalhos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.f-ativos{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:-2px 0 14px;min-height:30px}
+.f-conta{font-size:13px;color:var(--muted);margin-right:4px}.f-conta b{color:var(--ink)}
+.f-ativos .chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;border:1px solid #e2d3b2;background:#faf4e7;color:#6b5428;font-size:12.5px;font-weight:700;cursor:pointer}
+.f-ativos .chip span{font-size:15px;line-height:1;opacity:.7}.f-ativos .chip:hover{background:#f3e7cc}
+.f-ativos .limpa{background:none;border:0;color:var(--muted);font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer}
+@media (max-width:700px){.filtros select,.filtros .mais-f{flex:1 1 calc(50% - 8px);min-width:0}.filtros .datas{flex:1 1 100%}.filtros .datas input{flex:1;width:auto}}
 .pill{height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:700;font-size:13px}
 .pill.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .vazio{text-align:center;padding:50px 20px;color:var(--muted)}
@@ -313,7 +322,7 @@ const ic={
  menu:'<svg class="ico" style="width:26px;height:26px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
  sino:'<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 01-3.4 0"/></svg>'
 };
-let S={aba:'painel',filtro:{status:'',tipo:'',q:'',emp:'',tag:'',vista:'lista'}};
+let S={aba:'painel',filtro:{status:'',tipo:'',q:'',emp:'',tag:'',vista:'lista',corr:'',lido:'',per:'',de:'',ate:'',mais:false}};
 let logado=false;try{logado=sessionStorage.getItem('rei_admin')==='1'}catch(e){}
 const db=()=>Rei.db;
 const novos=()=>db().leads.filter(l=>l.status==='novo'&&l.tipo!=='newsletter').length;
@@ -336,7 +345,7 @@ function telaLogin(){
 const PAPEIS={corretor:'Corretor',gerente:'Gerente',administrador:'Administrador'};
 const papel=()=>Rei.papel?Rei.papel():'administrador';
 const gestor=()=>['administrador','gerente'].includes(papel());
-const nomeDe=em=>{const m=(db().equipe||[]).find(x=>x.email===em);return m?(m.nome||m.email):(em||'')};
+const nomeDe=em=>{const m=(db().equipe||[]).find(x=>String(x.email||'').toLowerCase()===String(em||'').toLowerCase());return m?(m.nome||m.email):(em||'')};
 function abas(){const p=papel();const todas=[['painel','Painel',ic.painel,'cga'],['contatos','Contatos',ic.contatos,'cga'],['imoveis','Imóveis',ic.emp,'cga'],['construtoras','Construtoras',ic.emp,'ga'],['bairros','Bairros planejados',ic.emp,'ga'],['materiais','Materiais',ic.mat,'ga'],['blog','Blog',ic.blog,'ga'],['news','Newsletter',ic.news,'ga'],['equipe','Equipe',ic.contatos,'a'],['cfg','Configurações',ic.cfg,'a']];return todas.filter(a=>a[3].includes(p[0]))}
 function equipeTela(){
   const E=db().equipe||[];const conta={};db().leads.forEach(l=>{if(l.corretor)conta[l.corretor]=(conta[l.corretor]||0)+1});
@@ -436,20 +445,61 @@ function listaLeads(L){
   return `<div class="lista">${L.map(l=>`<div class="item" data-lead="${l.id}"><div class="av ${l.status==='novo'?'novo':''}">${esc(ini(l.nome))}</div><div style="min-width:0"><b>${esc(l.nome)}</b> <span class="tag tipo">${esc(TIPOS[l.tipo]||l.tipo)}</span>${l.origem?`<span class="tag org">#${esc(l.origem)}</span>`:''}<span class="s">${esc(l.empreendimento||l.material||l.regiao||l.email||l.telefone||'')}${l.objetivo?' · '+esc(l.objetivo):''}${l.faixa?' · '+esc(l.faixa):''}${gestor()&&(db().equipe||[]).length?' · '+(l.corretor?'👤 '+esc(nomeDe(l.corretor)):'sem corretor'):''}</span></div><div class="dir"><span class="tag t-${l.status}">${STATUS[l.status]}</span><br>${quando(l.criado_em)}</div></div>`).join('')}</div>`;
 }
 function ligarItens(){$$('[data-lead]').forEach(i=>i.onclick=()=>abrirLead(i.dataset.lead))}
-function filtraLeads(semStatus){const f=S.filtro;return db().leads.filter(l=>l.tipo!=='newsletter'&&(semStatus||!f.status||l.status===f.status)&&(!f.tipo||l.tipo===f.tipo)&&(!f.emp||l.empreendimento===f.emp)&&(!f.tag||l.origem===f.tag)&&(!f.q||[l.nome,l.email,l.telefone,l.empreendimento,l.cidade,l.origem].join(' ').toLowerCase().includes(f.q.toLowerCase())))}
+/* filtros de contatos: corretor (só gestores), leitura e período de entrada, além dos que já existiam */
+const PERIODOS={hoje:'Hoje','7':'Últimos 7 dias','30':'Últimos 30 dias','90':'Últimos 90 dias',custom:'Entre datas'};
+const diaLocal=d=>{const x=new Date(d);return isNaN(x)?'':x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+function noPeriodo(l,f){if(!f.per)return true;const t=new Date(l.criado_em||l.importado_em||0).getTime();if(!t)return false;
+  if(f.per==='hoje')return diaLocal(t)===diaLocal(Date.now());
+  if(f.per==='custom'){const d=diaLocal(t);return (!f.de||d>=f.de)&&(!f.ate||d<=f.ate)}
+  return t>=Date.now()-(+f.per)*864e5}
+function filtraLeads(semStatus){const f=S.filtro;const verCorr=gestor();return db().leads.filter(l=>l.tipo!=='newsletter'&&(semStatus||!f.status||l.status===f.status)&&(!f.tipo||l.tipo===f.tipo)&&(!f.emp||l.empreendimento===f.emp)&&(!f.tag||l.origem===f.tag)
+  &&(!verCorr||!f.corr||(f.corr==='__sem'?!l.corretor:String(l.corretor||'').toLowerCase()===f.corr.toLowerCase()))
+  &&(!f.lido||(f.lido==='nao'?!l.lido:!!l.lido))&&noPeriodo(l,f)
+  &&(!f.q||[l.nome,l.email,l.telefone,l.empreendimento,l.cidade,l.origem].join(' ').toLowerCase().includes(f.q.toLowerCase())))}
+function filtrosAtivos(funil){const f=S.filtro;const A=[];
+  if(!funil&&f.status)A.push(['status','Etapa: '+STATUS[f.status]]);
+  if(f.q)A.push(['q','Busca: “'+f.q+'”']);
+  if(gestor()&&f.corr)A.push(['corr',f.corr==='__sem'?'Sem corretor':'Corretor: '+nomeDe(f.corr)]);
+  if(f.lido)A.push(['lido',f.lido==='nao'?'Não lidos':'Lidos']);
+  if(f.per)A.push(['per',f.per==='custom'?'Entrada: '+((f.de?'de '+f.de.split('-').reverse().join('/'):'')+(f.de&&f.ate?' ':'')+(f.ate?'até '+f.ate.split('-').reverse().join('/'):'')||'entre datas'):'Entrada: '+PERIODOS[f.per]]);
+  if(f.tipo)A.push(['tipo','Origem: '+TIPOS[f.tipo]]);
+  if(f.tag)A.push(['tag','Tag: '+f.tag]);
+  if(f.emp)A.push(['emp','Empreendimento: '+f.emp]);
+  return A}
+function limpaFiltro(k){const f=S.filtro;if(k==='per'){f.per='';f.de='';f.ate=''}else f[k]=''}
 function contatos(){
   const f=S.filtro;f.vista=f.vista||'lista';const emps=[...new Set(db().leads.map(l=>l.empreendimento).filter(Boolean))].sort();const tags=[...new Set(db().leads.map(l=>l.origem).filter(Boolean))].sort();
   const funil=f.vista==='funil';const L=filtraLeads(funil);
+  const T=db().leads.filter(l=>l.tipo!=='newsletter');const todos=T.length;const ativos=filtrosAtivos(funil);
+  const semCorr=T.filter(l=>!l.corretor).length,naoLidos=T.filter(l=>!l.lido).length,semana=T.filter(l=>noPeriodo(l,{per:'7'})).length;
+  const cc={};T.forEach(l=>{if(l.corretor){const k=String(l.corretor).toLowerCase();cc[k]=(cc[k]||0)+1}});
+  (db().equipe||[]).filter(m=>m.papel==='corretor'&&m.ativo!==false).forEach(m=>{const k=String(m.email||'').toLowerCase();if(k&&!(k in cc))cc[k]=0});
+  const corrs=Object.entries(cc).sort((a,b)=>nomeDe(a[0]).localeCompare(nomeDe(b[0])));
+  const maisAberto=f.mais||!!(f.tipo||f.tag||f.emp);
   $('#main').innerHTML=`<div class="top"><div><h1>Contatos</h1><div class="sub">${funil?'Arraste os cartões entre as colunas para mudar a etapa do funil.':'Tudo o que os clientes enviam pelo site chega aqui.'}</div></div><div class="acoes"><div class="vis"><button data-vis="lista" class="${funil?'':'on'}">Lista</button><button data-vis="funil" class="${funil?'on':''}">Funil</button></div>${gestor()?'<button class="btn b-ouro" id="imp">Importar planilha</button>':''}<button class="btn b-linha" id="csv">Exportar (CSV)</button></div></div>
   ${avisoNotif()}
   ${funil?'':`<div class="filtros">${[['','Todos'],...Object.entries(STATUS)].map(([k,t])=>`<button class="pill ${f.status===k?'on':''}" data-st="${k}">${t}${k==='novo'&&novos()?' · '+novos():''}</button>`).join('')}</div>`}
-  <div class="filtros"><input id="q" placeholder="Buscar por nome, e-mail, telefone, tag..." value="${esc(f.q)}"><select id="ft"><option value="">Todas as origens</option>${Object.entries(TIPOS).filter(([k])=>k!=='newsletter').map(([k,t])=>`<option value="${k}" ${f.tipo===k?'selected':''}>${t}</option>`).join('')}</select>${tags.length?`<select id="fg"><option value="">Todas as tags</option>${tags.map(t=>`<option ${f.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`:''}<select id="fe"><option value="">Todos os empreendimentos</option>${emps.map(e=>`<option ${f.emp===e?'selected':''}>${esc(e)}</option>`).join('')}</select></div>
+  <div class="atalhos">${gestor()?`<button class="pill ${f.corr==='__sem'?'on':''}" data-at="sem">Sem corretor · ${semCorr}</button>`:''}<button class="pill ${f.lido==='nao'?'on':''}" data-at="naolidos">Não lidos · ${naoLidos}</button><button class="pill ${f.per==='7'?'on':''}" data-at="semana">Novos esta semana · ${semana}</button></div>
+  <div class="filtros"><input id="q" placeholder="Buscar por nome, e-mail, telefone, tag..." value="${esc(f.q)}">
+    ${gestor()?`<select id="fc" aria-label="Corretor"><option value="">Todos os corretores</option><option value="__sem" ${f.corr==='__sem'?'selected':''}>Sem corretor (${semCorr})</option>${corrs.map(([em,n])=>`<option value="${esc(em)}" ${f.corr.toLowerCase()===em.toLowerCase()?'selected':''}>${esc(nomeDe(em))} (${n})</option>`).join('')}</select>`:''}
+    <select id="fl" aria-label="Leitura"><option value="">Lidos e não lidos</option><option value="nao" ${f.lido==='nao'?'selected':''}>Não lidos</option><option value="sim" ${f.lido==='sim'?'selected':''}>Lidos</option></select>
+    <select id="fp" aria-label="Período de entrada"><option value="">Qualquer data</option>${Object.entries(PERIODOS).map(([k,t])=>`<option value="${k}" ${f.per===k?'selected':''}>${t}</option>`).join('')}</select>
+    ${f.per==='custom'?`<span class="datas"><input type="date" id="fde" value="${esc(f.de)}" aria-label="De"><span>a</span><input type="date" id="fate" value="${esc(f.ate)}" aria-label="Até"></span>`:''}
+    <button class="btn b-linha mais-f" id="maisF" aria-expanded="${maisAberto?'true':'false'}">${maisAberto?'Menos filtros':'Mais filtros'}</button></div>
+  ${maisAberto?`<div class="filtros"><select id="ft"><option value="">Todas as origens</option>${Object.entries(TIPOS).filter(([k])=>k!=='newsletter').map(([k,t])=>`<option value="${k}" ${f.tipo===k?'selected':''}>${t}</option>`).join('')}</select>${tags.length?`<select id="fg"><option value="">Todas as tags</option>${tags.map(t=>`<option ${f.tag===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`:''}<select id="fe"><option value="">Todos os empreendimentos</option>${emps.map(e=>`<option ${f.emp===e?'selected':''}>${esc(e)}</option>`).join('')}</select></div>`:''}
+  <div class="f-ativos"><span class="f-conta" id="fConta"><b>${L.length}</b> de ${todos} contatos</span>${ativos.map(([k,t])=>`<button class="chip" data-tira="${k}" title="Tirar este filtro">${esc(t)} <span aria-hidden="true">×</span></button>`).join('')}${ativos.length?'<button class="limpa" id="limpaF">Limpar filtros</button>':''}</div>
   ${funil?quadroFunil(L):`<div class="card">${listaLeads(L)}</div>`}`;
   ligarAviso();ligarItens();if(funil)ligarFunil();
   $$('[data-vis]').forEach(b=>b.onclick=()=>{f.vista=b.dataset.vis;contatos()});
   $$('[data-st]').forEach(b=>b.onclick=()=>{f.status=b.dataset.st;contatos()});
   $('#q').oninput=e=>{f.q=e.target.value;const p=e.target.selectionStart;contatos();const q=$('#q');q.focus();q.setSelectionRange(p,p)};
-  $('#ft').onchange=e=>{f.tipo=e.target.value;contatos()};$('#fe').onchange=e=>{f.emp=e.target.value;contatos()};const fg=$('#fg');if(fg)fg.onchange=e=>{f.tag=e.target.value;contatos()};
+  const liga=(id,fn)=>{const el=$(id);if(el)el.onchange=e=>{fn(e.target.value);contatos()}};
+  liga('#ft',v=>f.tipo=v);liga('#fe',v=>f.emp=v);liga('#fg',v=>f.tag=v);liga('#fc',v=>f.corr=v);liga('#fl',v=>f.lido=v);
+  liga('#fp',v=>{f.per=v;if(v!=='custom'){f.de='';f.ate=''}});liga('#fde',v=>f.de=v);liga('#fate',v=>f.ate=v);
+  $('#maisF').onclick=()=>{f.mais=!maisAberto;if(!f.mais){f.tipo='';f.tag='';f.emp=''}contatos()};
+  $$('[data-tira]').forEach(b=>b.onclick=()=>{limpaFiltro(b.dataset.tira);contatos()});
+  const lf=$('#limpaF');if(lf)lf.onclick=()=>{Object.assign(f,{status:'',tipo:'',q:'',emp:'',tag:'',corr:'',lido:'',per:'',de:'',ate:''});contatos()};
+  $$('[data-at]').forEach(b=>b.onclick=()=>{const a=b.dataset.at;if(a==='sem')f.corr=f.corr==='__sem'?'':'__sem';else if(a==='naolidos')f.lido=f.lido==='nao'?'':'nao';else{f.per=f.per==='7'?'':'7';f.de='';f.ate=''}contatos()});
   $('#csv').onclick=()=>baixarCSV(L,'contatos-rei-dos-imoveis.csv');
   const ib=$('#imp');if(ib)ib.onclick=importarTela;
 }
