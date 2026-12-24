@@ -1,9 +1,22 @@
 {
   "rewrites": [
-    { "source": "/img/:arquivo", "destination": "/:arquivo" },
-    { "source": "/imovel/:slug", "destination": "/api/imovel?slug=:slug" }
+    {
+      "source": "/img/:arquivo",
+      "destination": "/:arquivo"
+    },
+    {
+      "source": "/imovel/:slug",
+      "destination": "/api/imovel?slug=:slug"
+    },
+    {
+      "source": "/((?!api/|admin\\.html).*)",
+      "destination": "/index.html"
+    }
   ],
   "functions": {
-    "api/imovel.js": { "includeFiles": "{index.html,config.js}", "maxDuration": 10 }
+    "api/imovel.js": {
+      "includeFiles": "{index.html,config.js}",
+      "maxDuration": 10
+    }
   }
 }

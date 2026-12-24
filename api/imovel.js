@@ -1,7 +1,7 @@
 /* Rei dos Imóveis · prévia de link por empreendimento.
    /imovel/<slug> chega aqui (vercel.json). A função procura o imóvel publicado, devolve o mesmo
    index.html do site com as tags Open Graph do empreendimento e leva o visitante para a rota
-   de sempre (#/imovel/i-<id>), então o site funciona exatamente como hoje.
+   do site no mesmo endereço (/imovel/<nome>), sem #.
    Imóvel inexistente ou não publicado: devolve a página com a prévia padrão e abre o início. */
 const fs = require('fs');
 const path = require('path');
@@ -47,7 +47,7 @@ module.exports = async (req, res) => {
   try { m = await buscar(slug); } catch (e) { m = null; }
 
   // os arquivos do site são relativos: sem isto, /imovel/<slug>/app.js não existiria
-  let topo = '<base href="/">';
+  let topo = /<base\s/i.test(html) ? '' : '<base href="/">';
   if (m) {
     const titulo = m.titulo + ([m.bairro, m.cidade].filter(Boolean).length ? ' · ' + [m.bairro, m.cidade].filter(Boolean).join(', ') : '');
     const desc = descricao(m);
@@ -72,12 +72,11 @@ module.exports = async (req, res) => {
     html = html.replace(/<!--og-->[\s\S]*?<!--\/og-->/, og)
       .replace(/<title>[^<]*<\/title>/, `<title>${esc(m.titulo)} | Rei dos Imóveis</title>`)
       .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">`);
-    // o visitante abre a página de sempre do empreendimento; o link limpo fica para compartilhar
-    topo += `<script>try{history.replaceState(null,'','/'+location.search+'#/imovel/i-${esc(m.id)}')}catch(e){location.replace('/#/imovel/i-${esc(m.id)}')}</script>`;
-  } else {
-    // não achou agora (ainda não publicado, banco lento…): o próprio site procura pelo nome depois de carregar os dados
-    topo += `<script>try{history.replaceState(null,'','/'+location.search+'#/imovel/${slug}')}catch(e){location.replace('/#/imovel/${slug}')}</script>`;
+    // o endereço fica o link limpo (/imovel/<nome>); quem chegou por /imovel/i-<id> passa a ver o limpo
+    const cam = '/imovel/' + (slugify(m.titulo) || slugify(m.codigo));
+    if (cam !== '/imovel/' + slug) topo += `<script>try{history.replaceState(null,'',${JSON.stringify(cam)}+location.search+location.hash)}catch(e){}</script>`;
   }
+  // não achou agora (ainda não publicado, banco lento…): o próprio site procura pelo nome depois de carregar os dados
   html = html.replace(/<head>/i, '<head>\n' + topo);
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   // resposta de "não encontrado" nunca fica guardada no cache (era o que fazia o link cair na home)
