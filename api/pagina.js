@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
     const D = PRECISA[a] ? await dados(PRECISA[a]) : {};
     // se o banco não respondeu, não marca a página como inexistente
     const faltou = (PRECISA[a] || []).some((k) => !D[k] || !D[k].length);
-    const m = ReiMeta.meta(caminho, q, D, 'https://' + host);
+    const m = ReiMeta.meta(caminho, q, D, (/(^|\.)reidosimoveis\.com\.br$/.test(host) ? 'https://www.reidosimoveis.com.br' : 'https://' + host));
     if (!m.achou && faltou) { ok = false; }
     else html = aplicar(html, m);
     if (!m.achou) ok = false;

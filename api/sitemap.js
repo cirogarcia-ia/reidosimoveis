@@ -5,7 +5,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 module.exports = async (req, res) => {
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'www.reidosimoveis.com.br');
-  const base = 'https://' + host;
+  const base = /(^|\.)reidosimoveis\.com\.br$/.test(host) ? 'https://www.reidosimoveis.com.br' : 'https://' + host;
   let D = {};
   try { D = await dados(['imoveis', 'bairros', 'construtoras', 'posts', 'materiais', 'corretores']); } catch (e) { D = {}; }
   const dia = (d) => { const x = new Date(d); return isNaN(x) ? '' : x.toISOString().slice(0, 10); };

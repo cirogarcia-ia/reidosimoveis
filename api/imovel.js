@@ -41,7 +41,7 @@ async function buscar(slug) {
 module.exports = async (req, res) => {
   const slug = slugify(decodeURIComponent(String((req.query && req.query.slug) || '')));
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || 'www.reidosimoveis.com.br');
-  const base = 'https://' + host;
+  const base = /(^|\.)reidosimoveis\.com\.br$/.test(host) ? 'https://www.reidosimoveis.com.br' : 'https://' + host;
   let html = ler('index.html');
   let m = null;
   try { m = await buscar(slug); } catch (e) { m = null; }

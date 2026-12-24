@@ -1023,7 +1023,7 @@ ${secConstrutorasHome()}
   /* título, descrição e endereço oficial da página (meta.js), também ao navegar dentro do site */
   function atualizarMeta(path, params, naoAchou) {
     if (!window.ReiMeta) return;
-    const m = ReiMeta.meta(path, params, Rei.db, location.origin);
+    const m = ReiMeta.meta(path, params, Rei.db, /(^|\.)reidosimoveis\.com\.br$/.test(location.hostname) ? 'https://www.reidosimoveis.com.br' : location.origin);
     if (naoAchou) { m.indexar = false; m.titulo = 'Página não encontrada | Rei dos Imóveis'; }
     document.title = m.titulo;
     const tag = (sel, criar) => { let el = document.head.querySelector(sel); if (!el && criar) { el = criar(); document.head.appendChild(el); } return el; };
