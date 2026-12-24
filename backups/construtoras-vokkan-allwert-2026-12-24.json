@@ -1,0 +1,55 @@
+[
+ {
+  "id": "7fcb26ec-74a0-4dff-8690-500d8cabe7ec",
+  "criado_em": "2026-12-23 16:05:19.892437+00",
+  "dados": {
+   "id": "7fcb26ec-74a0-4dff-8690-500d8cabe7ec",
+   "capa": "",
+   "logo": "",
+   "nome": "All Wert Empreendimentos",
+   "slug": "all-wert-empreendimentos",
+   "ativo": true,
+   "frase": "Resort, golfe e tênis em Porto Belo",
+   "ordem": null,
+   "texto": "A All Wert Empreendimentos desenvolve em Porto Belo o complexo All Resort, um conjunto que reúne resort, golfe e tênis.",
+   "cidade": "Porto Belo",
+   "numeros": [],
+   "destaque": true,
+   "fundacao": "",
+   "midiaImg": "",
+   "midiaVideo": "",
+   "midiaLegenda": ""
+  }
+ },
+ {
+  "id": "2757864a-d5bb-4ff5-a05d-bd0ac4e7ece6",
+  "criado_em": "2026-12-23 05:46:07.75739+00",
+  "dados": {
+   "id": "2757864a-d5bb-4ff5-a05d-bd0ac4e7ece6",
+   "capa": "",
+   "logo": "https://mzarwcifuukixhxztaoo.supabase.co/storage/v1/object/public/fotos/construtoras/70414b70-06df-432b-900f-502f91a88221.png",
+   "nome": "Vokkan",
+   "slug": "vokkan",
+   "ativo": true,
+   "frase": "Master desenvolvedora do Vivapark Porto Belo, primeiro bairro parque do Brasil",
+   "ordem": null,
+   "texto": "A Vokkan é uma master desenvolvedora imobiliária que atua no litoral de Santa Catarina, com landbank de mais de 7 milhões de m² e compromisso com evolução urbana.\nÉ a desenvolvedora do Vivapark Porto Belo, primeiro bairro parque do país, com urbanismo de Jaime Lerner e mais de 230 mil m² de áreas verdes preservadas.\nNa Rei dos Imóveis, você encontra os empreendimentos do Vivapark com plantas, unidades disponíveis, valores e condições atualizados para decidir com transparência.",
+   "cidade": "",
+   "numeros": [
+    {
+     "valor": "+7 milhões m²",
+     "legenda": "landbank"
+    },
+    {
+     "valor": "+230 mil m²",
+     "legenda": "áreas verdes preservadas"
+    }
+   ],
+   "destaque": true,
+   "fundacao": "",
+   "midiaImg": "",
+   "midiaVideo": "",
+   "midiaLegenda": ""
+  }
+ }
+]

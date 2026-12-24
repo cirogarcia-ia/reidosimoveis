@@ -118,6 +118,8 @@
   const acharBairro = (n) => { const x = slugify(String(n || '')); return x ? bairros().find((b) => slugBairro(b) === x) || null : null; };
   const doBairro = (b) => { const ids = (b.imoveis || []).map(String); const E = emps(); return ids.map((id) => E.find((e) => e.cad && String(e.cad.id) === id)).filter(Boolean); };
   const BAIRROS_ANTIGOS = ['vivapark-porto-belo', 'all-resort-porto-belo'];
+  /* construtoras que saíram da seção e ficam só como bairro planejado: o link antigo leva ao bairro */
+  const CON_PARA_BAIRRO = { vokkan: 'vivapark-porto-belo', 'all-wert-empreendimentos': 'all-wert-porto-belo', 'all-wert': 'all-wert-porto-belo' };
   const ehApto = (e) => /apartamento|cobertura|studio|garden|duplex|loft/i.test(String(e.tipo || ''));
   const GRUPOS_BP = ['VivaPark', 'ALL WERT'];
   const ABAS_PORT = [['ap', 'Apartamentos', ehApto], ['bp', 'Bairros planejados', (e) => GRUPOS_BP.includes(e.grupo) || bairros().some((b) => (b.imoveis || []).map(String).includes(String(e.cad && e.cad.id)))], ['pr', 'Pronto para morar', (e) => e.estagio === 'Pronto']];
@@ -995,7 +997,7 @@ ${secConstrutorasHome()}
     else if (parts[0] === 'favoritos') { html = pgFavoritos(); depois = () => { const b = $('#enviarFavs'); if (b) b.onclick = () => abrirModal({ titulo: 'Receber informações dos favoritos', dica: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', '), tipo: 'favoritos', botao: 'Enviar', campos: 'curto', extra: { empreendimento: favs().map((s) => achar(s)?.nome).filter(Boolean).join(', ') } }); }; }
     else if (parts[0] === 'atendimento') { html = pgAtendimento(); }
     else if (parts[0] === 'construtoras' && !parts[1]) { html = pgConstrutoras(); nav = 'construtoras'; }
-    else if (parts[0] === 'construtora' && parts[1]) { const c = acharConstrutora(parts[1]); if (c) { html = pgConstrutora(c); depois = () => ligarConstrutora(c); nav = 'construtoras'; } }
+    else if (parts[0] === 'construtora' && parts[1]) { const c = acharConstrutora(parts[1]); if (c) { html = pgConstrutora(c); depois = () => ligarConstrutora(c); nav = 'construtoras'; } else if (CON_PARA_BAIRRO[parts[1]]) { const b = acharBairro(CON_PARA_BAIRRO[parts[1]]); location.replace(b ? '#/bairro/' + slugBairro(b) : '#/bairros-planejados'); return; } }
     else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'sobre'; } }
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="#/">Ir para o início</a><a class="btn btn-borda" href="#/empreendimentos">Ver empreendimentos</a></div></section>`; }
