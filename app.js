@@ -1010,6 +1010,7 @@ ${secConstrutorasHome()}
     else if (parts[0] === 'construtora' && parts[1]) { const c = acharConstrutora(parts[1]); if (c) { html = pgConstrutora(c); depois = () => ligarConstrutora(c); nav = 'construtoras'; } else if (CON_PARA_BAIRRO[parts[1]]) { const b = acharBairro(CON_PARA_BAIRRO[parts[1]]); ir(b ? '/bairro/' + slugBairro(b) : '/bairros-planejados', true); return; } }
     else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'sobre'; } }
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
+    const naoAchou = !html;
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="/">Ir para o início</a><a class="btn btn-borda" href="/empreendimentos">Ver empreendimentos</a></div></section>`; }
     APP.innerHTML = html;
     $$('#nav [data-nav]').forEach((a) => a.classList.toggle('ativo', a.dataset.nav === nav)); $$('.gav-nav a').forEach((a) => a.classList.toggle('ativo', (a.getAttribute('href') || '') === '/' + parts.join('/'))); $$('.js-wa').forEach((a) => (a.href = waLink())); menusCidade();
@@ -1017,6 +1018,20 @@ ${secConstrutorasHome()}
     window.scrollTo(0, 0); topo();
     if (depois) depois(); ligarFavs(APP); ligarForms(APP); revelar();
     const t = $('h1', APP); document.title = (parts.length && t ? t.textContent + ' | ' : '') + 'Rei dos Imóveis | Litoral SC';
+    tentar(() => atualizarMeta(path, params, naoAchou));
+  }
+  /* título, descrição e endereço oficial da página (meta.js), também ao navegar dentro do site */
+  function atualizarMeta(path, params, naoAchou) {
+    if (!window.ReiMeta) return;
+    const m = ReiMeta.meta(path, params, Rei.db, location.origin);
+    if (naoAchou) { m.indexar = false; m.titulo = 'Página não encontrada | Rei dos Imóveis'; }
+    document.title = m.titulo;
+    const tag = (sel, criar) => { let el = document.head.querySelector(sel); if (!el && criar) { el = criar(); document.head.appendChild(el); } return el; };
+    const setM = (attr, nome, v) => { const el = tag(`meta[${attr}="${nome}"]`, () => { const e = document.createElement('meta'); e.setAttribute(attr, nome); return e; }); el.setAttribute('content', v); };
+    setM('name', 'description', m.descricao); setM('property', 'og:title', m.titulo); setM('property', 'og:description', m.descricao); setM('property', 'og:url', m.url); setM('property', 'og:image', m.imagem);
+    const can = tag('link[rel="canonical"]', () => { const e = document.createElement('link'); e.rel = 'canonical'; return e; }); can.href = m.url;
+    const rob = document.head.querySelector('meta[name="robots"]');
+    if (m.indexar) { if (rob) rob.remove(); } else setM('name', 'robots', 'noindex, follow');
   }
   // evita ligar formulários duas vezes
   const _lf = ligarForms;

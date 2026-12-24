@@ -9,13 +9,25 @@
       "destination": "/api/imovel?slug=:slug"
     },
     {
-      "source": "/((?!api/|admin\\.html).*)",
-      "destination": "/index.html"
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/:caminho((?!api/|admin\\.html).*)",
+      "destination": "/api/pagina?caminho=:caminho"
     }
   ],
   "functions": {
     "api/imovel.js": {
       "includeFiles": "{index.html,config.js}",
+      "maxDuration": 10
+    },
+    "api/pagina.js": {
+      "includeFiles": "{index.html,config.js,meta.js}",
+      "maxDuration": 10
+    },
+    "api/sitemap.js": {
+      "includeFiles": "{config.js,meta.js}",
       "maxDuration": 10
     }
   }
