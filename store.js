@@ -84,6 +84,7 @@
     d.imoveis = d.imoveis || [];
     d.construtoras = d.construtoras || [];
     d.bairros = d.bairros || [];
+    d.produtos = d.produtos || [];
     d.equipe = d.equipe || [];
     d.corretores = d.equipe.filter((m) => m.ativo !== false && m.perfil && m.perfil.noSite && m.perfil.slug).map((m) => Object.assign({ nome: m.nome }, m.perfil));
     return d;
@@ -129,7 +130,9 @@
     excluirMaterial(id) { DB.materiais = DB.materiais.filter((x) => x.id !== id); salvar(); },
     salvarConstrutora(c) { const i = DB.construtoras.findIndex((x) => x.id === c.id); if (i >= 0) DB.construtoras[i] = c; else DB.construtoras.push(c); salvar(); },
     salvarBairro(c) { const i = DB.bairros.findIndex((x) => x.id === c.id); if (i >= 0) DB.bairros[i] = c; else DB.bairros.push(c); salvar(); },
-    excluirBairro(id) { DB.bairros = DB.bairros.filter((x) => x.id !== id); salvar(); },
+    excluirBairro(id) { DB.bairros = DB.bairros.filter((x) => x.id !== id); DB.produtos = (DB.produtos || []).filter((x) => String(x.bairro) !== String(id)); salvar(); },
+    salvarProduto(c) { DB.produtos = DB.produtos || []; const i = DB.produtos.findIndex((x) => x.id === c.id); if (i >= 0) DB.produtos[i] = c; else DB.produtos.push(c); salvar(); return Promise.resolve(); },
+    excluirProduto(id) { DB.produtos = (DB.produtos || []).filter((x) => x.id !== id); salvar(); return Promise.resolve(); },
     excluirConstrutora(id) { DB.construtoras = DB.construtoras.filter((x) => x.id !== id); salvar(); },
     proximoCodigo() { const n = DB.imoveis.reduce((m, i) => Math.max(m, parseInt(String(i.codigo || '').replace(/\D/g, ''), 10) || 0), 0) + 1; return 'RDI-' + String(n).padStart(3, '0'); },
     salvarImovel(im) {

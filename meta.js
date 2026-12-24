@@ -20,7 +20,7 @@
     if (!d) d = [m.tipo, [m.bairro, m.cidade].filter(Boolean).join(', ')].filter(Boolean).join(' em ') + '. Conheça com a Rei dos Imóveis.';
     return curto(d);
   }
-  const cardsBairro = (x, D) => ((((x.conteudo || {}).secoes || []).find((y) => y && y.id === 'produtos') || {}).cards || []).filter((c) => c && c.titulo && !c.link);
+  const produtosDe = (x, D) => (D.produtos || []).filter((p) => p && p.nome && p.slug && p.publicado !== false && String(p.bairro) === String(x.id));
   const ativos = (l) => (l || []).filter((x) => x && x.nome && x.ativo !== false);
   const slugB = (b) => b.slug || slugify(b.nome);
   const slugImovel = (m) => slugify(m.titulo) || slugify(m.codigo) || 'i-' + m.id;
@@ -62,8 +62,13 @@
     else if (a === 'quem-somos' && !b) { r.titulo = t(FIXAS['sobre-nos'][0]); r.descricao = FIXAS['sobre-nos'][1]; r.caminho = '/sobre-nos'; }
     else if (a === 'favoritos' && !b) { r.titulo = t('Meus favoritos'); r.caminho = '/favoritos'; r.indexar = false; }
     else if (a === 'bairro' && b && partes[2]) {
-      const x = ativos(D.bairros).find((y) => slugB(y) === b); const c = x && cardsBairro(x, D).find((y) => slugify(y.titulo) === partes[2]);
-      if (c) { const med = (c.itens || []).find((i) => /m²/.test(i)); r.titulo = t(c.titulo + ' no ' + x.nome); r.descricao = curto([c.texto, med, x.frase || (x.cidade ? 'Bairro planejado em ' + x.cidade : ''), 'Receba o material com a Rei dos Imóveis'].map((z) => limpo(z).replace(/[.\s]+$/, '')).filter(Boolean).join('. ') + '.'); r.imagem = c.img || x.capa || r.imagem; r.caminho = '/bairro/' + slugB(x) + '/' + slugify(c.titulo); }
+      const x = ativos(D.bairros).find((y) => slugB(y) === b); const c = x && produtosDe(x, D).find((y) => y.slug === partes[2]);
+      if (c) {
+        const n = (c.numeros || []).find((z) => z && z.valor && z.legenda); const med = n ? n.valor + ' ' + n.legenda : (c.itens || [])[0];
+        r.titulo = t(c.nome + ' – ' + x.nome);
+        r.descricao = curto([String(c.descricao || '').split(/\n+/)[0], med, x.frase || (x.cidade ? 'Bairro planejado em ' + x.cidade : ''), 'Receba o material com a Rei dos Imóveis'].map((z) => limpo(z).replace(/[.\s]+$/, '')).filter(Boolean).join('. ') + '.');
+        r.imagem = c.capa || ((c.galeria || []).find((f) => f && f.src) || {}).src || x.capa || r.imagem; r.caminho = '/bairro/' + slugB(x) + '/' + c.slug;
+      }
       else r.achou = false;
     }
     else if (a === 'bairro' && b) {
@@ -111,7 +116,7 @@
     cidades.forEach((c) => L.push(['/empreendimentos?cidade=' + encodeURIComponent(c), 0.7, 'weekly']));
     const vistos = new Set();
     publicados(D.imoveis).forEach((m) => { const s = slugImovel(m); if (!vistos.has(s)) { vistos.add(s); L.push(['/imovel/' + s, 0.8, 'weekly', m.atualizado_em]); } });
-    ativos(D.bairros).forEach((x) => { L.push(['/bairro/' + slugB(x), 0.8, 'weekly']); cardsBairro(x, D).forEach((c) => L.push(['/bairro/' + slugB(x) + '/' + slugify(c.titulo), 0.7, 'weekly'])); });
+    ativos(D.bairros).forEach((x) => { L.push(['/bairro/' + slugB(x), 0.8, 'weekly']); produtosDe(x, D).forEach((c) => L.push(['/bairro/' + slugB(x) + '/' + c.slug, 0.7, 'weekly'])); });
     ativos(D.construtoras).forEach((x) => L.push(['/construtora/' + slugB(x), 0.6, 'weekly']));
     (D.posts || []).filter((x) => x && x.slug).forEach((x) => L.push(['/blog/' + x.slug, 0.6, 'monthly', x.data]));
     (D.materiais || []).filter((x) => x && x.slug && x.ativo !== false).forEach((x) => L.push(['/materiais/' + x.slug, 0.4, 'monthly']));

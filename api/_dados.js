@@ -7,7 +7,7 @@ function config() {
   const c = ler('config.js');
   return { url: (c.match(/url:\s*'([^']+)'/) || [])[1], anonKey: (c.match(/anonKey:\s*'([^']+)'/) || [])[1] };
 }
-const TABELAS = { imoveis: 'imoveis_publicos', bairros: 'bairros', construtoras: 'construtoras', posts: 'posts', materiais: 'materiais' };
+const TABELAS = { imoveis: 'imoveis_publicos', bairros: 'bairros', produtos: 'produtos_bairro', construtoras: 'construtoras', posts: 'posts', materiais: 'materiais' };
 
 /* quais: lista de chaves de TABELAS e/ou 'corretores' */
 async function dados(quais) {

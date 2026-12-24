@@ -6,7 +6,7 @@ const { ler, dados } = require('./_dados.js');
 const ReiMeta = require('../meta.js');
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PRECISA = { bairro: ['bairros'], construtora: ['construtoras'], blog: ['posts'], materiais: ['materiais'], corretor: ['corretores'], imovel: ['imoveis'], empreendimentos: ['imoveis'] };
+const PRECISA = { bairro: ['bairros', 'produtos'], construtora: ['construtoras'], blog: ['posts'], materiais: ['materiais'], corretor: ['corretores'], imovel: ['imoveis'], empreendimentos: ['imoveis'] };
 
 function aplicar(html, m) {
   const og = `<!--og-->
@@ -38,7 +38,7 @@ module.exports = async (req, res) => {
     const a = caminho.split('/').filter(Boolean)[0] || '';
     const D = PRECISA[a] ? await dados(PRECISA[a]) : {};
     // se o banco não respondeu, não marca a página como inexistente
-    const faltou = (PRECISA[a] || []).some((k) => !D[k] || !D[k].length);
+    const faltou = (PRECISA[a] || []).filter((k) => k !== 'produtos').some((k) => !D[k] || !D[k].length);
     const m = ReiMeta.meta(caminho, q, D, (/(^|\.)reidosimoveis\.com\.br$/.test(host) ? 'https://www.reidosimoveis.com.br' : 'https://' + host));
     if (!m.achou && faltou) { ok = false; }
     else html = aplicar(html, m);
