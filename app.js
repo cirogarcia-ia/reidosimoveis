@@ -993,11 +993,11 @@ ${secConstrutorasHome()}
     else if (parts[0] === 'bairros-planejados') { html = pgBairros(); nav = 'bairros'; }
     else if (parts[0] === 'na-planta') { html = pgLista(params, ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
     else if (parts[0] === 'pronto-para-morar') { html = pgLista(params, ['Pronto para morar', 'Imóveis entregues para você visitar, mudar logo ou alugar, no litoral catarinense.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Imóveis prontos'], 'pronto'); depois = () => ligarLista('pronto'); nav = 'pronto'; }
-    else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e) { html = pgCad(e); depois = () => ligarCad(e); } else if (ANTIGOS[parts[1].toLowerCase()]) { ir('/' + ANTIGOS[parts[1].toLowerCase()], true); return; } }
+    else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e && parts[0] !== 'imovel') { ir(rotaDe(e) + location.search, true); return; } if (e) { html = pgCad(e); depois = () => ligarCad(e); } else if (ANTIGOS[parts[1].toLowerCase()]) { ir('/' + ANTIGOS[parts[1].toLowerCase()], true); return; } }
     else if (parts[0] === 'bairro' && parts[1]) { const b = acharBairro(parts[1]); if (b) { html = pgBairro(b); depois = () => ligarBairro(b); nav = 'bairros'; } else { ir('/bairros-planejados', true); return; } }
     else if (acharBairro(parts[0]) && !parts[1]) { ir('/bairro/' + slugBairro(acharBairro(parts[0])), true); return; }
     else if (BAIRROS_ANTIGOS.includes(parts[0]) && !parts[1]) { ir('/bairros-planejados', true); return; }
-    else if (achar(parts[0])) { const e = achar(parts[0]); html = pgCad(e); depois = () => ligarCad(e); }
+    else if (achar(parts[0]) && !parts[1]) { ir(rotaDe(achar(parts[0])) + location.search, true); return; }
     else if (ANTIGOS[String(parts[0] || '').toLowerCase()]) { ir('/' + ANTIGOS[parts[0].toLowerCase()], true); return; }
     else if (parts[0] === 'quem-somos' || parts[0] === 'sobre-nos') { html = pgQuem(); nav = 'sobre'; }
     else if (parts[0] === 'materiais' && parts[1]) { const m = Rei.db.materiais.find((x) => x.slug === parts[1]); if (m) { html = pgMaterial(m); depois = () => { const f = $('.js-form', APP); f.dataset.depois = m.link; f.dataset.ok = 'Acesso liberado. Bom proveito!'; ligarForms(APP, { material: m.titulo }); }; nav = 'conteudos'; } }
