@@ -124,6 +124,42 @@
     return L;
   }
 
-  const ReiMeta = { meta, paginas, slugify, PADRAO };
+  /* bairro planejado no formato completo (versão 2). Bairros ainda no formato antigo (conteúdo importado:
+     estrutura, localização, cidade, galeria, dúvidas) são lidos aqui do mesmo jeito, sem perder nada. */
+  function bairroCompleto(b) {
+    if (!b) return b;
+    const o = Object.assign({}, b); const ct = b.conteudo || {}; const secs = ct.secoes || []; const ver = !(b.mostrarConteudo === false);
+    const arr = (x) => (Array.isArray(x) ? x : []);
+    const txt = (t) => (Array.isArray(t) ? t.join('\n') : String(t || ''));
+    if (!(b.versao >= 2)) {
+      const T = [];
+      secs.forEach((x) => {
+        if (x.id === 'pilares') arr(x.grupos).forEach((g) => T.push({ id: 't-' + slugify(g.titulo), menu: g.titulo || '', titulo: g.titulo || '', texto: '', itens: arr(g.itens), capa: g.img || '', galeria: [], video: '', visivel: ver }));
+        if (x.id === 'o-bairro') T.push({ id: 't-o-bairro', menu: x.kicker || 'O complexo', titulo: x.titulo || '', texto: txt(x.texto), itens: [], capa: x.img || '', galeria: [], video: '', visivel: ver });
+        if (x.id === 'masterplan') T.push({ id: 't-masterplan', menu: 'Masterplan', titulo: 'Masterplan', texto: '', itens: arr(x.itens), capa: x.img || '', galeria: [], video: '', visivel: ver });
+      });
+      o.secoesTema = T; o.fases = [];
+      const g = secs.find((x) => x.id === 'galeria'); o.galeria = g ? arr(g.fotos).map((f) => ({ src: f.src, legenda: f.legenda || '' })) : [];
+      const d = secs.find((x) => x.id === 'duvidas'); o.faq = d ? arr(d.faq).map((f) => ({ pergunta: f.q || f.pergunta || '', resposta: f.a || f.resposta || '', visivel: ver })) : [];
+      const l = secs.find((x) => x.id === 'localizacao');
+      o.local = (l || ct.geo || arr(ct.entorno).length) ? { endereco: (l && l.endereco) || '', geo: ct.geo || null, texto: (l && l.texto) || '', mapsLink: '', pontos: arr(ct.entorno).map((p) => ({ nome: p.nome || '', dist: p.dist || '', desc: p.desc || '', lat: p.lat, lng: p.lng })), visivel: ver } : null;
+      const c = secs.find((x) => x.id === 'cidade'); o.cidadeSec = c ? { titulo: c.titulo || '', texto: txt(c.texto), visivel: ver } : null;
+    }
+    o.numeros = arr(o.numeros).filter((n) => n && n.valor && n.legenda).slice(0, 6);
+    o.secoesTema = arr(o.secoesTema); o.fases = arr(o.fases); o.galeria = arr(o.galeria).filter((f) => f && f.src); o.faq = arr(o.faq);
+    // cartões importados que levam a imóveis continuam na seção de produtos
+    const pr = secs.find((x) => x.id === 'produtos'); o.produtosImportados = pr ? { kicker: pr.kicker || '', titulo: pr.titulo || '', cards: arr(pr.cards).filter((c) => c && c.link) } : null;
+    return o;
+  }
+  /* para gravar: o bairro passa ao formato completo e o conteúdo importado guarda só os cartões de produtos */
+  function bairroParaGravar(b) {
+    const o = Object.assign({}, b, { versao: 2 }); delete o.mostrarConteudo; delete o.produtosImportados;
+    const ct = Object.assign({}, b.conteudo || {}); const pr = (ct.secoes || []).filter((x) => x.id === 'produtos');
+    delete ct.geo; delete ct.entorno;
+    if (pr.length || ct.kickerSobre || (ct.dadosSobre || []).length) o.conteudo = Object.assign(ct, { secoes: pr }); else delete o.conteudo;
+    return o;
+  }
+
+  const ReiMeta = { meta, paginas, slugify, PADRAO, bairroCompleto, bairroParaGravar };
   if (typeof module !== 'undefined' && module.exports) module.exports = ReiMeta; else raiz.ReiMeta = ReiMeta;
 })(typeof window !== 'undefined' ? window : globalThis);

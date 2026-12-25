@@ -583,8 +583,9 @@ ${secConstrutorasHome()}
       const q = $('#fQ').value.trim().toLowerCase(), c = $('#fCidade').value, t = $('#fTipo').value, s = $('#fEst').value;
       const L = emps().filter((e) => (modo !== 'pronto' || e.estagio === 'Pronto') && (modo !== 'planta' || e.estagio !== 'Pronto') && (!c || e.cidade === c) && (!t || catDe(e) === t) && (!s || e.estagio === s) && (!q || [e.nome, e.local, e.bairro, e.cidade, e.grupo, e.codigo].join(' ').toLowerCase().includes(q)));
       const PRd = modo || s ? [] : produtosPub().filter((p) => { const b = bairroDe(p); return b && (!c || b.cidade === c) && (!t || catProduto(p) === t) && (!q || [p.nome, p.rotulo, p.descricao, (p.itens || []).join(' '), b.nome, b.cidade].join(' ').toLowerCase().includes(q)); });
-      $('#fCont').textContent = L.length + (L.length === 1 ? ' empreendimento encontrado' : ' empreendimentos encontrados') + (PRd.length ? ' · ' + PRd.length + (PRd.length === 1 ? ' produto' : ' produtos') + ' em bairros planejados' : '');
-      $('#fGrade').innerHTML = (L.length || PRd.length ? L.map(cardEmp).join('') : `<div class="vazio" style="grid-column:1/-1"><h3>Nenhum empreendimento com esses filtros</h3><p>Tente outra combinação, ou fale com a gente: temos oportunidades que nem sempre estão no site.</p></div>`) + PRd.map((p) => cardProduto(bairroDe(p), p, true)).join('');
+      const BAd = modo || s || t ? [] : bairros().filter((b) => (!c || b.cidade === c) && (!q || [b.nome, b.frase, b.resumo, b.cidade, b.texto].join(' ').toLowerCase().includes(q)) && (q || c));
+      $('#fCont').textContent = L.length + (L.length === 1 ? ' empreendimento encontrado' : ' empreendimentos encontrados') + (BAd.length ? ' · ' + BAd.length + (BAd.length === 1 ? ' bairro planejado' : ' bairros planejados') : '') + (PRd.length ? ' · ' + PRd.length + (PRd.length === 1 ? ' produto' : ' produtos') + ' em bairros planejados' : '');
+      $('#fGrade').innerHTML = (L.length || PRd.length || BAd.length ? L.map(cardEmp).join('') + BAd.map(cardBairroBusca).join('') : `<div class="vazio" style="grid-column:1/-1"><h3>Nenhum empreendimento com esses filtros</h3><p>Tente outra combinação, ou fale com a gente: temos oportunidades que nem sempre estão no site.</p></div>`) + PRd.map((p) => cardProduto(bairroDe(p), p, true)).join('');
       ligarFavs($('#fGrade')); revelar();
       const p = new URLSearchParams(); if (q) p.set('q', q); if (c) p.set('cidade', c); if (t) p.set('tipo', t); if (s) p.set('estagio', s);
       history.replaceState && tentar(() => history.replaceState(null, '', base + (p.toString() ? '?' + p : '')));
@@ -609,21 +610,21 @@ ${secConstrutorasHome()}
     }));
   }
   function secMapa(e, titulo, texto, endereco) {
-    if (!e.geo && !(e.entorno || []).length) return '';
+    if (!e.geo && !(e.entorno || []).length && !endereco) return '';
     const pts = e.entorno || [];
     return `<section class="det-sec" id="localizacao"><div class="wrap">
       <span class="kick">Localização</span><h2 class="h2">${esc(titulo || 'Onde fica')}</h2>
       ${texto ? `<p class="lead" style="margin-top:14px">${esc(texto)}</p>` : ''}
-      <div class="mapa-wrap"><div class="mapa" id="mapa"></div>
-      <div><ul class="pontos">${pts.map((p) => `<li data-p="${p.n}"><i>${p.n}</i><div><b>${esc(p.nome)}</b>${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><em>${esc(p.dist)}</em></li>`).join('')}</ul>
+      <div class="mapa-wrap ${e.geo || (e.entorno || []).some((p) => p.lat != null && p.lng != null) ? '' : 'sem-mapa'}">${e.geo || (e.entorno || []).some((p) => p.lat != null && p.lng != null) ? '<div class="mapa" id="mapa"></div>' : ''}
+      <div><ul class="pontos">${pts.map((p, i) => `<li data-p="${p.n || i + 1}"><i>${p.n || i + 1}</i><div><b>${esc(p.nome)}</b>${p.desc ? `<small>${esc(p.desc)}</small>` : ''}</div><em>${esc(p.dist)}</em></li>`).join('')}</ul>
       ${endereco ? `<p style="margin-top:18px;font-size:14.5px;color:var(--muted)">${esc(endereco)}</p>` : ''}
-      ${e.geo ? `<a class="link-seta" style="margin-top:14px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${e.geo[0]},${e.geo[1]}">Abrir no Google Maps ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a>` : ''}
+      ${e.mapsLink || e.geo || endereco ? `<a class="link-seta" style="margin-top:14px" target="_blank" rel="noopener" href="${esc(e.mapsLink || (e.geo ? `https://www.google.com/maps/search/?api=1&query=${e.geo[0]},${e.geo[1]}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(endereco)))}">Abrir no Google Maps ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a>` : ''}
       ${pts.length ? '<p style="font-size:12.5px;color:var(--muted2);margin-top:12px">Distâncias aproximadas, em linha reta.</p>' : ''}</div></div></div></section>`;
   }
   let mapaAtual = null;
   function ligarMapa(e) {
     const el = $('#mapa'); if (!el || !window.L) return;
-    const pts = e.entorno || []; const centro = e.geo || (pts[0] ? [pts[0].lat, pts[0].lng] : null); if (!centro) return;
+    const pts = (e.entorno || []).map((p, i) => Object.assign({ n: i + 1 }, p, { n: p.n || i + 1 })).filter((p) => p.lat != null && p.lng != null && !isNaN(+p.lat) && !isNaN(+p.lng)); const centro = e.geo || (pts[0] ? [+pts[0].lat, +pts[0].lng] : null); if (!centro) return;
     mapaAtual = L.map(el, { scrollWheelZoom: false, attributionControl: true }).setView(centro, 14);
     const camada = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(mapaAtual);
     let falhou = false;
@@ -633,7 +634,7 @@ ${secConstrutorasHome()}
     const grupo = [];
     if (e.geo) { const m = L.marker(e.geo, { icon: L.divIcon({ className: '', html: '<div class="pin principal"><img src="coroa.png" alt=""></div>', iconSize: [54, 54], iconAnchor: [27, 27] }) }).addTo(mapaAtual).bindPopup('<b>' + esc(e.nome) + '</b>'); grupo.push(m.getLatLng()); }
     const mk = {};
-    pts.forEach((p) => { const m = L.marker([p.lat, p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin">${p.n}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(mapaAtual).bindPopup(`<b>${esc(p.nome)}</b><br>${esc(p.dist)}`); mk[p.n] = m; grupo.push(m.getLatLng()); });
+    pts.forEach((p) => { const m = L.marker([+p.lat, +p.lng], { icon: L.divIcon({ className: '', html: `<div class="pin">${p.n}</div>`, iconSize: [34, 34], iconAnchor: [17, 17] }) }).addTo(mapaAtual).bindPopup(`<b>${esc(p.nome)}</b><br>${esc(p.dist)}`); mk[p.n] = m; grupo.push(m.getLatLng()); });
     if (grupo.length > 1) mapaAtual.fitBounds(L.latLngBounds(grupo), { padding: [40, 40], maxZoom: 15 });
     $$('.pontos li').forEach((li) => li.addEventListener('click', () => { const m = mk[li.dataset.p]; if (m) { mapaAtual.setView(m.getLatLng(), 15); m.openPopup(); } }));
   }
@@ -675,26 +676,7 @@ ${secConstrutorasHome()}
 
   /* complexos (lotes e bairros planejados) */
   /* seções detalhadas dos bairros planejados (estrutura, produtos, masterplan, galeria, localização, cidade, dúvidas) */
-  function secoesBairro(e) {
-    const secs = e.secoes || [];
-    const nomes = { 'o-bairro': 'O complexo', pilares: 'Estrutura', produtos: 'Produtos', masterplan: 'Masterplan', galeria: 'Galeria', localizacao: 'Localização', cidade: 'A cidade', duvidas: 'Dúvidas' };
-    return secs.map((s) => {
-      if (s.id === 'o-bairro' || s.id === 'cidade') return `<section class="det-sec ${s.id === 'cidade' ? 'alt' : ''}" id="${s.id}"><div class="wrap sobre"><div class="txt" data-r><span class="kick">${esc(s.kicker || nomes[s.id])}</span><h2 class="h2">${esc(s.titulo)}</h2>${(s.texto || []).map((p) => `<p>${esc(p)}</p>`).join('')}${s.id === 'o-bairro' ? secVideo(e.video, e.bg || e.capa) : ''}</div>
-        ${(s.dados || []).length ? `<aside class="ficha" data-r><h4>Ficha</h4>${s.dados.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</aside>` : s.img ? `<div data-r style="border-radius:22px;overflow:hidden"><img src="${esc(s.img)}" alt=""></div>` : ''}</div></section>`;
-      if (s.id === 'pilares') return `<section class="det-sec alt" id="pilares"><div class="wrap"><span class="kick">${esc(s.kicker || 'Estrutura')}</span><h2 class="h2">${esc(s.titulo)}</h2><div class="grupos">${(s.grupos || []).map((g) => `<div class="grupo" data-r>${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy">` : ''}<div class="in"><h3>${esc(g.titulo)}</h3><ul>${g.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}</div></div></section>`;
-      if (s.id === 'produtos') { const P = e.produtos || []; const C = (s.cards || []).filter((c) => c.link); if (!P.length && !C.length) return '';
-        return `<section class="det-sec" id="produtos"><div class="wrap"><span class="kick">${esc(s.kicker || 'Produtos')}</span><h2 class="h2">${esc(s.titulo)}</h2><div class="grade" style="margin-top:40px">${P.map((x) => cardProduto(e.bairro, x)).join('')}${C.map((c) => {
-          const alvo = achar(c.link);
-          const inner = `<div class="ft"><img src="${esc(c.img)}" alt="" loading="lazy">${c.kicker ? `<span class="selo">${esc(c.kicker)}</span>` : ''}</div><div class="tx"><h3>${esc(c.titulo)}</h3><p>${esc(c.texto)}</p>${c.itens.length ? `<ul class="lista-dif" style="columns:1;margin-top:12px">${c.itens.map((x) => `<li style="font-size:14px;padding:9px 0 9px 26px">${esc(x)}</li>`).join('')}</ul>` : ''}<div class="rod"><span></span><b>${alvo ? 'Conhecer' : 'Receber o material'} ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div>`;
-          return alvo ? `<a class="card-e" data-r href="${rotaDe(alvo)}">${inner}</a>` : `<button class="card-e" data-r style="text-align:left" data-matcx="${esc(c.titulo)}">${inner}</button>`;
-        }).join('')}</div></div></section>`; }
-      if (s.id === 'masterplan') return `<section class="det-sec alt" id="masterplan"><div class="wrap"><span class="kick">${esc(s.kicker || 'Implantação')}</span><h2 class="h2">Masterplan</h2><div class="masterplan"><div class="img" data-mp data-r><img src="${esc(s.img)}" alt="Masterplan ${esc(e.nome)}"></div>${(s.itens || []).length ? `<ol data-r>${s.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}</div></div></section>`;
-      if (s.id === 'galeria') return secGaleria(s.fotos);
-      if (s.id === 'localizacao') return secMapa(e, 'Onde fica', s.texto, s.endereco);
-      if (s.id === 'duvidas') return `<section class="det-sec" id="duvidas"><div class="wrap" style="max-width:900px"><span class="kick">Dúvidas</span><h2 class="h2">Perguntas <em>frequentes</em></h2><div class="faq" style="margin-top:30px">${(s.faq || []).map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join('')}</div></div></section>`;
-      return '';
-    }).join('');
-  }
+
 
 
   /* onde atuamos: regiões com a contagem de imóveis publicados (página Sobre) */
@@ -718,7 +700,12 @@ ${secConstrutorasHome()}
   }
   function cardBairro(b) {
     const L = doBairro(b);
-    return `<a class="bp" href="/bairro/${esc(slugBairro(b))}" data-r><img class="bg" src="${esc(b.capa || 'img/imagens_vivapark_parque.webp')}" alt="" loading="lazy">${b.logo ? `<img class="lg" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : ''}<h3>${esc(b.nome)}</h3><p>${esc(b.resumo || b.frase || '')}</p>${L.length ? `<p class="bp-n">${L.length} ${L.length === 1 ? 'empreendimento' : 'empreendimentos'} com a Rei</p>` : ''}<span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`;
+    return `<a class="bp" href="/bairro/${esc(slugBairro(b))}" data-r>${(b.capa || (L[0] && L[0].capa)) ? `<img class="bg" src="${esc(b.capa || L[0].capa)}" alt="" loading="lazy">` : ''}${b.logo ? `<img class="lg" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : ''}<h3>${esc(b.nome)}</h3><p>${esc(b.resumo || b.frase || '')}</p>${L.length ? `<p class="bp-n">${L.length} ${L.length === 1 ? 'empreendimento' : 'empreendimentos'} com a Rei</p>` : ''}<span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`;
+  }
+  function cardBairroBusca(b) {
+    const n = doBairro(b).length;
+    return `<a class="card-e card-bairro" data-r href="/bairro/${esc(slugBairro(b))}"><div class="ft">${b.capa ? `<img src="${esc(b.capa)}" alt="${esc(b.nome)}" loading="lazy" decoding="async">` : `<span class="ft-vazia">${esc(b.nome)}</span>`}<span class="selo">Bairro planejado</span></div>
+      <div class="tx"><span class="loc">${esc(b.cidade || '')}</span><h3>${esc(b.nome)}</h3><p>${esc(b.resumo || b.frase || '')}</p><div class="rod"><span>${n ? n + (n === 1 ? ' empreendimento' : ' empreendimentos') : ''}</span><b>Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div></a>`;
   }
   function secBairros(lista) { return `<div class="bairros n${Math.min(lista.length, 3)}">${lista.map(cardBairro).join('')}</div>`; }
   function secBairrosHome() {
@@ -733,54 +720,106 @@ ${secConstrutorasHome()}
   }
   function pgBairros() {
     const T = bairros();
-    return cabecalho('Bairros planejados', 'Complexos planejados com estrutura completa para morar, investir e viver o litoral catarinense.', (T[0] && T[0].capa) || 'img/imagens_vivapark_parque.webp', 'Bairros planejados') +
+    return cabecalho('Bairros planejados', 'Complexos planejados com estrutura completa para morar, investir e viver o litoral catarinense.', (T.find((x) => x.capa) || {}).capa || '', 'Bairros planejados') +
       `<section class="sec compacta"><div class="wrap">${T.length ? secBairros(T) : '<div class="vazio"><h3>Em breve</h3><p>Os bairros planejados vão aparecer aqui.</p></div>'}</div></section>`;
   }
-  /* página do bairro planejado: mesmo padrão premium das construtoras + seções detalhadas importadas */
+  /* página do bairro planejado: genérica para qualquer bairro (meta.js lê também o formato antigo importado) */
+  const bairroC = (b) => ReiMeta.bairroCompleto(b);
+  const ytThumb = (id) => id ? `https://i.ytimg.com/vi/${id}/hqdefault.jpg` : '';
+  const iframeYT = (id, titulo) => `<div class="con-video16"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?rel=0" title="${esc(titulo)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>`;
+  const temasVis = (B) => B.secoesTema.filter((t) => t && t.visivel !== false && (t.titulo || t.texto || (t.itens || []).length || t.capa || (t.galeria || []).length || ytCon(t.video)));
+  const fasesVis = (B) => B.fases.filter((f) => f && f.visivel !== false && (f.nome || f.texto || f.foto));
+  const faqVis = (B) => B.faq.filter((f) => f && f.visivel !== false && f.pergunta && f.resposta);
+  const localDe = (B) => { const L = B.local; if (!L || L.visivel === false) return null; const pts = (L.pontos || []).filter((p) => p && p.nome); if (!(L.geo && L.geo.length === 2) && !pts.length && !L.endereco) return null; return { geo: L.geo && L.geo.length === 2 ? L.geo : null, entorno: pts, texto: L.texto, endereco: L.endereco, mapsLink: L.mapsLink, capa: B.capa, nome: B.nome }; };
+  const cidadeDe = (B) => { const C = B.cidadeSec; return C && C.visivel !== false && String(C.texto || '').trim() ? C : null; };
+  const fotosG = (arr, nome) => (arr || []).filter((f) => f && f.src).map((f) => ({ src: f.src, legenda: f.legenda || nome }));
+  const galeriaBairro = (B) => { const G = fotosG(B.galeria, B.nome); const k = B.galeria.findIndex((f) => f && f.capa); return k > 0 ? [G[k]].concat(G.filter((_, i) => i !== k)) : G; };
+  function waBairro(B) { return waLink(`Olá! Quero saber mais sobre o ${B.nome}${B.cidade ? ' (' + B.cidade + ')' : ''}.`); }
+  function secTema(t, i, B) {
+    const yt = ytCon(t.video); const par = String(t.texto || '').split(/\n+/).map((x) => x.trim()).filter(Boolean); const it = (t.itens || []).filter(Boolean);
+    const G = fotosG(t.galeria, t.titulo || B.nome);
+    const midia = yt ? `<figure class="con-midia video" data-r>${iframeYT(yt, t.titulo || B.nome)}</figure>` : t.capa ? `<figure class="tema-img" data-r><img src="${esc(t.capa)}" alt="${esc(t.titulo || '')}" loading="lazy" decoding="async"></figure>` : '';
+    const tx = `<div class="txt" data-r>${t.menu && t.menu !== t.titulo ? `<span class="kick">${esc(t.menu)}</span>` : ''}${t.titulo ? `<h2 class="h2">${esc(t.titulo)}</h2>` : ''}${par.map((x) => `<p>${esc(x)}</p>`).join('')}${it.length ? `<ul class="lista-dif tema-lista ${!midia && it.length > 4 ? 'duas' : ''}">${it.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>`;
+    return `<section class="det-sec ${i % 2 ? 'alt' : ''} tema" id="tema-${esc(t.id || i)}"><div class="wrap">
+      <div class="${midia ? 'tema-grid' + (i % 2 ? ' inv' : '') : 'tema-so'}">${tx}${midia}</div>
+      ${G.length ? `<div class="tema-gal" data-r>${G.map((f, k) => `<button type="button" class="tema-ft" data-tg="${esc(t.id || i)}" data-k="${k}" aria-label="Ampliar ${esc(f.legenda)}"><img src="${esc(f.src)}" alt="${esc(f.legenda)}" loading="lazy" decoding="async">${f.legenda ? `<span>${esc(f.legenda)}</span>` : ''}</button>`).join('')}</div>` : ''}
+    </div></section>`;
+  }
+  function secFases(F, B) {
+    if (!F.length) return '';
+    return `<section class="det-sec" id="fases"><div class="wrap"><span class="kick">Etapas</span><h2 class="h2">Fases do <em>${esc(B.nome)}</em></h2>
+      <div class="fases n${Math.min(F.length, 3)}">${F.map((f, i) => { const N = (f.numeros || []).filter((n) => n && n.valor && n.legenda); return `<article class="fase" data-r>${f.foto ? `<img src="${esc(f.foto)}" alt="${esc(f.nome || '')}" loading="lazy" decoding="async">` : ''}<div class="in"><span class="fase-n">${String(i + 1).padStart(2, '0')}</span>${f.nome ? `<h3>${esc(f.nome)}</h3>` : ''}${String(f.texto || '').split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim())}</p>`).join('')}${N.length ? `<dl class="fase-nums">${N.map((n) => `<div><dt>${esc(n.valor)}</dt><dd>${esc(n.legenda)}</dd></div>`).join('')}</dl>` : ''}</div></article>`; }).join('')}</div></div></section>`;
+  }
+  function secFaq(Q, titulo) {
+    if (!Q.length) return '';
+    return `<section class="det-sec" id="duvidas"><div class="wrap" style="max-width:900px"><span class="kick">Dúvidas</span><h2 class="h2">Perguntas <em>frequentes</em></h2><div class="faq" style="margin-top:30px">${Q.map((f) => `<details><summary>${esc(f.pergunta)}</summary>${String(f.resposta).split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim())}</p>`).join('')}</details>`).join('')}</div></div>
+      <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: Q.map((f) => ({ '@type': 'Question', name: f.pergunta, acceptedAnswer: { '@type': 'Answer', text: f.resposta } })) }).replace(/</g, '\\u003c')}</script></section>`;
+  }
+  function secCidade(C) {
+    if (!C) return '';
+    return `<section class="det-sec alt" id="cidade"><div class="wrap sobre"><div class="txt" data-r><span class="kick">A cidade</span>${C.titulo ? `<h2 class="h2">${esc(C.titulo)}</h2>` : ''}${String(C.texto).split(/\n+/).filter((x) => x.trim()).map((x) => `<p>${esc(x.trim())}</p>`).join('')}</div></div></section>`;
+  }
+  function secProdutosDoBairro(B, PR) {
+    const imp = B.produtosImportados; const C = imp ? imp.cards : [];
+    if (!PR.length && !C.length) return '';
+    return `<section class="det-sec" id="produtos"><div class="wrap"><span class="kick">${esc((imp && imp.kicker) || 'Produtos')}</span><h2 class="h2">${imp && imp.titulo ? esc(imp.titulo) : `No <em>${esc(B.nome)}</em>`}</h2><div class="grade" style="margin-top:40px">${PR.map((x) => cardProduto(B, x)).join('')}${C.map((c) => {
+      const alvo = achar(c.link);
+      const inner = `<div class="ft"><img src="${esc(c.img)}" alt="" loading="lazy">${c.kicker ? `<span class="selo">${esc(c.kicker)}</span>` : ''}</div><div class="tx"><h3>${esc(c.titulo)}</h3><p>${esc(c.texto || '')}</p>${(c.itens || []).length ? `<ul class="lista-dif" style="columns:1;margin-top:12px">${c.itens.map((x) => `<li style="font-size:14px;padding:9px 0 9px 26px">${esc(x)}</li>`).join('')}</ul>` : ''}<div class="rod"><span></span><b>${alvo ? 'Conhecer' : 'Receber o material'} ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div>`;
+      return alvo ? `<a class="card-e" data-r href="${rotaDe(alvo)}">${inner}</a>` : `<button class="card-e" data-r style="text-align:left" data-matcx="${esc(c.titulo)}">${inner}</button>`;
+    }).join('')}</div></div></section>`;
+  }
   function pgBairro(b) {
-    const L = doBairro(b);
-    const txt = String(b.texto || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
-    const nums = (b.numeros || []).filter((n) => n && n.valor && n.legenda).slice(0, 4);
-    const bg = b.capa || (L[0] && L[0].capa) || 'img/imagens_vivapark_parque.webp';
-    const ct = b.conteudo || {}; const fichaSobre = (ct.dadosSobre || []).filter(([k, v]) => k && v);
-    const yt = ytCon(b.midiaVideo), img = !yt && b.midiaImg ? b.midiaImg : '';
-    const leg = String(b.midiaLegenda || '').trim();
-    const numsHtml = (cls) => `<div class="${cls} n${nums.length}">${nums.map((n) => `<div><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div>`;
-    const lado = yt ? `<figure class="con-midia video" data-r><div class="con-video16"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?rel=0" title="${esc(leg || 'Vídeo ' + b.nome)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
-      : img ? `<figure class="con-midia imagem" data-r><div class="con-img"><img src="${esc(img)}" alt="${esc(leg || b.nome)}" loading="lazy"></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
-      : nums.length ? `<aside class="con-painel" data-r><span class="kick claro">${esc(b.nome)} em números</span>${numsHtml('con-painel-n')}${leg ? `<p class="con-painel-leg">${esc(leg)}</p>` : ''}</aside>` : '';
-    const faixaNums = (yt || img) && nums.length;
-    const PR = produtosDoBairro(b);
-    const e = Object.assign({}, ct, { nome: b.nome, slug: slugBairro(b), hub: true, bairro: b, produtos: PR });
-    const det = b.mostrarConteudo === false ? '' : secoesBairro(e);
-    const prodSoltos = det.includes('id="produtos"') ? '' : secProdutosBairro(b, PR);
-    return `<section class="cab-pg con-hero"><img src="${esc(bg)}" alt=""><div class="wrap">
-        <nav class="migalha claro"><a href="/">Início</a> / <a href="/bairros-planejados">Bairros planejados</a> / <span>${esc(b.nome)}</span></nav>
-        ${b.logo ? `<span class="con-lg grande bp-lg"><img src="${esc(b.logo)}" alt="${esc(b.nome)}"></span>` : '<span class="kick claro">Bairro planejado</span>'}
-        <h1>${esc(b.nome)}</h1>${b.frase ? `<p>${esc(b.frase)}</p>` : ''}
-        <div class="con-hero-bt"><a class="btn btn-ouro" href="#imoveis-con" data-ir-con="imoveis-con">Ver empreendimentos</a><a class="btn btn-borda claro" href="#contato" data-ir-con="contato">Falar com a Rei</a></div></div></section>
-      <section class="det-sec" id="sobre-con"><div class="wrap ${lado ? 'con-sobre' : 'con-sobre so-txt'}"><div class="txt" data-r><span class="kick">${esc(ct.kickerSobre || 'Sobre o bairro planejado')}</span><h2 class="h2">Conheça o <em>${esc(b.nome)}</em></h2>${b.cidade ? `<p class="con-meta">${esc(b.cidade)}</p>` : ''}${txt.length ? txt.map((t) => `<p>${esc(t)}</p>`).join('') : '<p>Em breve mais informações sobre o bairro planejado.</p>'}
+    const B = bairroC(b); const L = doBairro(b);
+    const txt = String(B.texto || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
+    const nums = B.numeros;
+    const yt = ytCon(B.midiaVideo), img = !yt && B.midiaImg ? B.midiaImg : '';
+    const leg = String(B.midiaLegenda || '').trim();
+    const ct = B.conteudo || {}; const fichaSobre = (ct.dadosSobre || []).filter(([k, v]) => k && v);
+    const G = galeriaBairro(B);
+    const bg = B.capa || ytThumb(yt) || (G[0] && G[0].src) || (L[0] && L[0].capa) || '';
+    const T = temasVis(B), F = fasesVis(B), Q = faqVis(B), LOC = localDe(B), CID = cidadeDe(B), PR = produtosDoBairro(b);
+    const lado = yt ? `<figure class="con-midia video" data-r id="video-bairro">${iframeYT(yt, leg || 'Vídeo ' + B.nome)}${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>`
+      : img ? `<figure class="con-midia imagem" data-r><div class="con-img"><img src="${esc(img)}" alt="${esc(leg || B.nome)}" loading="lazy"></div>${leg ? `<figcaption>${esc(leg)}</figcaption>` : ''}</figure>` : '';
+    const temSobre = txt.length || lado || fichaSobre.length;
+    const prod = secProdutosDoBairro(B, PR);
+    const ancoras = [temSobre && ['sobre-con', 'Sobre']].concat(T.map((t, i) => [`tema-${t.id || i}`, t.menu || t.titulo || 'Seção']), [F.length && ['fases', 'Fases'], G.length && ['galeria', 'Galeria'], prod && ['produtos', 'Produtos'], L.length && ['imoveis-con', 'Empreendimentos'], LOC && ['localizacao', 'Localização'], CID && ['cidade', 'A cidade'], Q.length && ['duvidas', 'Dúvidas']]).filter(Boolean);
+    const primeiro = ancoras[0] ? ancoras[0][0] : '';
+    return `<section class="cab-pg con-hero ${!B.capa && yt ? 'hero-video' : ''}">${bg ? `<img src="${esc(bg)}" alt="" fetchpriority="high">` : ''}<div class="wrap">
+        <nav class="migalha claro"><a href="/">Início</a> / <a href="/bairros-planejados">Bairros planejados</a> / <span>${esc(B.nome)}</span></nav>
+        ${B.logo ? `<span class="con-lg grande bp-lg"><img src="${esc(B.logo)}" alt="${esc(B.nome)}"></span>` : '<span class="kick claro">Bairro planejado</span>'}
+        <h1>${esc(B.nome)}</h1>${B.frase ? `<p>${esc(B.frase)}</p>` : ''}
+        <div class="con-hero-bt">${!B.capa && yt ? `<a class="btn btn-ouro" href="#video-bairro" data-ir-con="sobre-con">${I.play || ''} Assistir ao vídeo</a>` : primeiro ? `<a class="btn btn-ouro" href="#${primeiro}" data-ir-con="${primeiro}">Conhecer o bairro</a>` : ''}${L.length ? `<a class="btn btn-borda claro" href="#imoveis-con" data-ir-con="imoveis-con">Ver empreendimentos</a>` : ''}<a class="btn btn-borda claro wa-bairro" href="${waBairro(B)}" target="_blank" rel="noopener">${I.wa} WhatsApp</a></div></div></section>
+      ${ancoras.length > 1 ? `<nav class="subnav cad-barra bairro-barra"><div class="wrap"><div class="cad-barra-sec">${ancoras.map(([id, t], i) => `<a href="#${id}" data-sub="${id}" class="${i ? '' : 'on'}">${esc(t)}</a>`).join('')}</div><div class="cad-barra-com"><a class="btn btn-wa wa-bairro" href="${waBairro(B)}" target="_blank" rel="noopener">${I.wa} WhatsApp</a></div></div></nav>` : ''}
+      ${temSobre ? `<section class="det-sec" id="sobre-con"><div class="wrap ${lado ? 'con-sobre' : 'con-sobre so-txt'}"><div class="txt" data-r><span class="kick">${esc(ct.kickerSobre || 'Sobre o bairro planejado')}</span><h2 class="h2">Conheça o <em>${esc(B.nome)}</em></h2>${B.cidade ? `<p class="con-meta">${esc(B.cidade)}</p>` : ''}${txt.map((t) => `<p>${esc(t)}</p>`).join('')}
         ${fichaSobre.length ? `<dl class="bp-ficha">${fichaSobre.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}</div>
-        ${lado}</div></section>
-      ${faixaNums ? `<section class="con-nums-s"><div class="wrap">${numsHtml('con-nums')}</div></section>` : ''}
-      ${det}
-      ${prodSoltos}
-      <section class="det-sec alt" id="imoveis-con"><div class="wrap"><span class="kick">Empreendimentos com a Rei dos Imóveis</span><h2 class="h2">${L.length ? `Empreendimentos no <em>${esc(b.nome)}</em>` : 'Em breve <em>novos lançamentos</em>'}</h2>
-        ${L.length ? `<p class="con-conta">${L.length} ${L.length === 1 ? 'empreendimento disponível' : 'empreendimentos disponíveis'} com a Rei dos Imóveis</p><div class="grade" style="margin-top:34px">${L.map(cardEmp).join('')}</div>` : `<p class="lead" style="margin-top:16px;max-width:640px">Estamos preparando os próximos empreendimentos do ${esc(b.nome)} com a Rei dos Imóveis. Deixe seus dados abaixo e avisamos você antes de todo mundo.</p>`}</div></section>
+        ${lado}</div></section>` : ''}
+      ${nums.length ? `<section class="con-nums-s" id="numeros"><div class="wrap"><div class="con-nums n${nums.length}">${nums.map((n) => `<div><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div></div></section>` : ''}
+      ${T.map((t, i) => secTema(t, i, B)).join('')}
+      ${secFases(F, B)}
+      ${G.length ? secGaleria(G, 'galeria', 'Conheça em <em>imagens</em>') : ''}
+      ${prod}
+      ${L.length ? `<section class="det-sec alt" id="imoveis-con"><div class="wrap"><span class="kick">Empreendimentos com a Rei dos Imóveis</span><h2 class="h2">Empreendimentos no <em>${esc(B.nome)}</em></h2>
+        <p class="con-conta">${L.length} ${L.length === 1 ? 'empreendimento disponível' : 'empreendimentos disponíveis'} com a Rei dos Imóveis</p><div class="grade" style="margin-top:34px">${L.map(cardEmp).join('')}</div></div></section>` : ''}
+      ${LOC ? secMapa(LOC, 'Onde fica', LOC.texto, LOC.endereco) : ''}
+      ${secCidade(CID)}
+      ${secFaq(Q)}
       <section class="det-sec escuro" id="contato"><div class="wrap contato-final">
-        <div data-r><span class="kick">Fale com a Rei dos Imóveis</span><h2 class="h2">Quer conhecer o <em>${esc(b.nome)}</em>?</h2>
-        <p class="lead" style="margin-top:16px">Tabela atualizada, unidades disponíveis, lançamentos e condições de pagamento. Deixe seus dados e a gente prepara a conversa certa antes de falar com você.</p></div>
-        <div data-r>${htmlForm({ titulo: 'Fale com a gente sobre o ' + esc(b.nome), dica: 'Os campos de objetivo e faixa de valor nos ajudam a preparar o atendimento certo.', tipo: 'contato', botao: 'Quero conversar', campos: 'completo' })}</div>
+        <div data-r><span class="kick">Fale com a Rei dos Imóveis</span><h2 class="h2">Quer conhecer o <em>${esc(B.nome)}</em>?</h2>
+        <p class="lead" style="margin-top:16px">Tabela atualizada, unidades disponíveis, lançamentos e condições de pagamento. Deixe seus dados e a gente prepara a conversa certa antes de falar com você.</p>
+        <p style="margin-top:22px"><a class="link-seta claro wa-bairro" href="${waBairro(B)}" target="_blank" rel="noopener">Falar no WhatsApp ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></p></div>
+        <div data-r>${htmlForm({ titulo: 'Fale com a gente sobre o ' + esc(B.nome), dica: 'Os campos de objetivo e faixa de valor nos ajudam a preparar o atendimento certo.', tipo: 'contato', botao: 'Quero conversar', campos: 'completo' })}</div>
       </div></section>`;
   }
   function ligarBairro(b) {
-    const root = APP; const ct = b.conteudo || {}; const e = Object.assign({}, ct, { nome: b.nome, slug: slugBairro(b), hub: true });
-    ligarForms(root, { empreendimento: 'Bairro planejado ' + b.nome });
-    $$('[data-matcx]', root).forEach((x) => x.addEventListener('click', () => abrirModal({ titulo: 'Receber o material: ' + esc(x.dataset.matcx), dica: b.nome + '. Deixe seus dados e enviamos o material e a tabela.', tipo: 'book', botao: 'Receber o material', extra: { empreendimento: 'Bairro planejado ' + b.nome } })));
-    const gal = ((ct.secoes || []).find((s) => s.id === 'galeria') || {}).fotos || []; ligarGaleria(gal, root);
-    const mp = (ct.secoes || []).find((s) => s.id === 'masterplan'); $('[data-mp]', root)?.addEventListener('click', () => lightbox([{ src: mp.img, legenda: 'Masterplan · ' + b.nome }], 0));
-    if (e.geo && b.mostrarConteudo !== false) ligarMapa(e);
-    $$('[data-ir-con]', root).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const el = document.getElementById(a.dataset.irCon); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (($('.topo') || {}).offsetHeight || 70) + 1, behavior: 'smooth' }); }));
+    const root = APP; const B = bairroC(b);
+    ligarForms(root, { empreendimento: 'Bairro planejado ' + B.nome, bairro: B.nome, bairroId: String(B.id) });
+    ligarFavs(root);
+    $$('[data-matcx]', root).forEach((x) => x.addEventListener('click', () => abrirModal({ titulo: 'Receber o material: ' + esc(x.dataset.matcx), dica: B.nome + '. Deixe seus dados e enviamos o material e a tabela.', tipo: 'book', botao: 'Receber o material', extra: { empreendimento: 'Bairro planejado ' + B.nome, bairro: B.nome, bairroId: String(B.id) } })));
+    ligarGaleria(galeriaBairro(B), root);
+    temasVis(B).forEach((t, i) => { const G = fotosG(t.galeria, t.titulo || B.nome); $$(`[data-tg="${t.id || i}"]`, root).forEach((x) => x.addEventListener('click', () => lightbox(G, +x.dataset.k))); });
+    const LOC = localDe(B); if (LOC) ligarMapa(LOC);
+    ligarBarraCad();
+    $$('[data-ir-con]', root).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); irPara(a.dataset.irCon); }));
   }
   /* ---------- produtos de bairro planejado (cadastro próprio no painel): cartão, destaque na home, página /bairro/<bairro>/<produto> ---------- */
   const produtosPub = () => (Rei.db.produtos || []).filter((p) => p && p.nome && p.slug && p.publicado !== false && bairros().some((b) => String(b.id) === String(p.bairro)));
@@ -789,7 +828,7 @@ ${secConstrutorasHome()}
   const rotaProduto = (b, p) => '/bairro/' + slugBairro(b) + '/' + p.slug;
   const paragrafos = (t) => String(t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
   const catProduto = (p) => catDe({ tipo: [p.rotulo, p.nome].join(' ') });
-  const IMG_PADRAO = 'img/imagens_vivapark_parque.webp';
+  const IMG_PADRAO = '';
   function cardProduto(b, p, comBairro) {
     if (!b) return '';
     const capa = p.capa || (p.galeria || []).map((f) => f && f.src).find(Boolean) || b.capa || '';
@@ -807,10 +846,14 @@ ${secConstrutorasHome()}
   function acharProduto(b, slug) { return produtosDoBairro(b).find((p) => p.slug === slug) || null; }
   function fotosProduto(p) { return (p.galeria || []).filter((f) => f && f.src).map((f) => ({ src: f.src, legenda: f.legenda || p.nome })); }
   function localProduto(b, p) {
-    const L = p.local || {}; const ct = b.conteudo || {};
+    const L = p.local || {};
     if (L.usarBairro === false) return L.geo && L.geo.length === 2 ? { geo: L.geo, entorno: [], texto: L.texto, endereco: L.endereco, capa: p.capa } : (L.endereco ? { semMapa: true, endereco: L.endereco, texto: L.texto } : null);
-    if (ct.geo || (ct.entorno || []).length) { const sec = (ct.secoes || []).find((x) => x.id === 'localizacao') || {}; return { geo: ct.geo, entorno: ct.entorno || [], texto: sec.texto, endereco: sec.endereco, capa: b.capa }; }
-    return null;
+    return localDe(bairroC(b));
+  }
+  /* estrutura do bairro em cartões (página do produto): as seções temáticas do bairro com seus itens */
+  function secEstruturaResumo(B) {
+    const T = temasVis(B).filter((t) => (t.itens || []).length); if (!T.length) return '';
+    return `<section class="det-sec alt" id="pilares"><div class="wrap"><span class="kick">Estrutura</span><h2 class="h2">O que o <em>${esc(B.nome)}</em> oferece</h2><div class="grupos">${T.map((t) => `<div class="grupo" data-r>${t.capa ? `<img src="${esc(t.capa)}" alt="" loading="lazy">` : ''}<div class="in"><h3>${esc(t.titulo || t.menu)}</h3><ul>${t.itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div></div>`).join('')}</div></div></section>`;
   }
   function waProduto(b, p) { return waLink(`Olá! Tenho interesse em ${p.nome}, no ${b.nome}${b.cidade ? ' (' + b.cidade + ')' : ''}. Pode me enviar o material?`); }
   function pgBairroProduto(b, p) {
@@ -824,16 +867,16 @@ ${secConstrutorasHome()}
     const lado = yt ? `<figure class="con-midia video" data-r><div class="con-video16"><iframe src="https://www.youtube-nocookie.com/embed/${esc(yt)}?rel=0" title="${esc('Vídeo · ' + p.nome)}" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div></figure>`
       : nums.length ? `<aside class="con-painel" data-r><span class="kick claro">${esc(p.nome)}</span>${numsHtml('con-painel-n')}</aside>` : '';
     const bTxt = paragrafos(b.texto); const bNums = (b.numeros || []).filter((n) => n && n.valor && n.legenda && !/empreendimento/i.test(n.legenda)).slice(0, 3);
-    const so = (ids) => b.mostrarConteudo === false ? '' : secoesBairro(Object.assign({}, e, { secoes: (ct.secoes || []).filter((x) => ids.includes(x.id)) }));
+    const BC = bairroC(b);
     const loc = localProduto(b, p);
     const mapa = !loc ? '' : loc.semMapa ? `<section class="det-sec" id="localizacao"><div class="wrap"><span class="kick">Localização</span><h2 class="h2">Onde fica</h2><p class="lead" style="margin-top:14px">${esc(loc.endereco)}</p>${loc.texto ? `<p style="margin-top:10px;color:var(--muted)">${esc(loc.texto)}</p>` : ''}<a class="link-seta" style="margin-top:14px" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.endereco + ' ' + (b.cidade || ''))}">Abrir no Google Maps ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></div></section>`
       : secMapa({ geo: loc.geo, entorno: loc.entorno, nome: p.nome }, 'Onde fica', loc.texto, loc.endereco);
     const V = (p.imoveis || []).map((id) => emps().find((x) => x.modelo === 'cad' && String(x.cad.id) === String(id))).filter(Boolean);
-    return `<section class="cab-pg con-hero"><img src="${esc(capa)}" alt="" fetchpriority="high"><div class="wrap">
+    return `<section class="cab-pg con-hero">${capa ? `<img src="${esc(capa)}" alt="" fetchpriority="high">` : ''}<div class="wrap">
         <nav class="migalha claro"><a href="/">Início</a> / <a href="/bairros-planejados">Bairros planejados</a> / <a href="/bairro/${esc(e.slug)}">${esc(b.nome)}</a> / <span>${esc(p.nome)}</span></nav>
         <span class="kick claro">${p.rotulo ? esc(p.rotulo) + ' · ' : ''}${esc(b.nome)}</span>
         <h1>${esc(p.nome)}</h1>${sub ? `<p>${esc(sub)}</p>` : ''}
-        <div class="con-hero-bt"><a class="btn btn-ouro" href="#material" data-ir-con="material">Receber o material</a><a class="btn btn-borda claro wa-prod" href="${waProduto(b, p)}" target="_blank" rel="noopener">${I.wa || ''} WhatsApp</a></div></div></section>
+        <div class="con-hero-bt"><a class="btn btn-ouro" href="#sobre-con" data-ir-con="sobre-con">Conhecer</a><a class="btn btn-borda claro wa-prod" href="${waProduto(b, p)}" target="_blank" rel="noopener">${I.wa || ''} WhatsApp</a></div></div></section>
       <section class="det-sec" id="sobre-con"><div class="wrap ${lado ? 'con-sobre' : 'con-sobre so-txt'}"><div class="txt" data-r><span class="kick">${esc(p.rotulo || 'O produto')}</span><h2 class="h2">${esc(p.nome)} no <em>${esc(b.nome)}</em></h2>${b.cidade ? `<p class="con-meta">${esc(b.cidade)}</p>` : ''}
         ${desc.map((t) => `<p>${esc(t)}</p>`).join('')}${!desc.length && !itens.length ? `<p>Peça o material completo de ${esc(p.nome.toLowerCase())} no ${esc(b.nome)} e receba as informações atualizadas.</p>` : ''}
         ${itens.length ? `<ul class="lista-dif" style="columns:1;margin-top:18px">${itens.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}</div>${lado}</div></section>
@@ -842,10 +885,10 @@ ${secConstrutorasHome()}
       <section class="det-sec alt" id="o-bairro"><div class="wrap ${bNums.length ? 'con-sobre' : 'con-sobre so-txt'}"><div class="txt" data-r><span class="kick">O bairro planejado</span><h2 class="h2">Conheça o <em>${esc(b.nome)}</em></h2>${bTxt.length ? bTxt.map((t) => `<p>${esc(t)}</p>`).join('') : b.resumo ? `<p>${esc(b.resumo)}</p>` : ''}
         <p style="margin-top:20px"><a class="link-seta" href="/bairro/${esc(e.slug)}">Ver o ${esc(b.nome)} completo ${I.seta.replace('<svg', '<svg width="16" height="16"')}</a></p></div>
         ${bNums.length ? `<aside class="con-painel" data-r><span class="kick claro">${esc(b.nome)} em números</span><div class="con-painel-n n${bNums.length}">${bNums.map((n) => `<div><b>${esc(n.valor)}</b><span>${esc(n.legenda)}</span></div>`).join('')}</div></aside>` : ''}</div></section>
-      ${so(['pilares'])}
+      ${secEstruturaResumo(BC)}
       ${mapa}
       ${V.length ? `<section class="det-sec alt" id="imoveis-con"><div class="wrap"><span class="kick">Empreendimentos</span><h2 class="h2">Empreendimentos <em>relacionados</em></h2><div class="grade" style="margin-top:34px">${V.map(cardEmp).join('')}</div></div></section>` : ''}
-      ${so(['cidade'])}
+      ${secCidade(cidadeDe(BC))}
       <section class="det-sec escuro" id="material"><div class="wrap contato-final">
         <div data-r><span class="kick">Material completo</span><h2 class="h2">Receba o material de <em>${esc(p.nome.toLowerCase())}</em></h2>
         <p class="lead" style="margin-top:16px">Informações, condições e disponibilidade de ${esc(p.nome.toLowerCase())} no ${esc(b.nome)}. Deixe seus dados e enviamos o material.</p>
@@ -857,7 +900,7 @@ ${secConstrutorasHome()}
     const root = APP;
     ligarForms(root, { empreendimento: 'Bairro planejado ' + b.nome + ' · ' + p.nome, bairro: b.nome, bairroId: String(b.id), produto: p.nome, produtoId: String(p.id) });
     ligarFavs(root); ligarGaleria(fotosProduto(p), root);
-    const loc = localProduto(b, p); if (loc && !loc.semMapa) ligarMapa({ geo: loc.geo, entorno: loc.entorno, nome: p.nome, capa: loc.capa });
+    const loc = localProduto(b, p); if (loc && !loc.semMapa) ligarMapa(Object.assign({}, loc, { nome: p.nome }));
     $$('[data-ir-con]', root).forEach((a) => a.addEventListener('click', (ev) => { ev.preventDefault(); const el = document.getElementById(a.dataset.irCon); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (($('.topo') || {}).offsetHeight || 70) + 1, behavior: 'smooth' }); }));
   }
   function pgQuem() {

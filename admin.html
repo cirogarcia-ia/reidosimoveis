@@ -230,6 +230,10 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .con-card .con-capa{height:150px;background:#0d2030 center/cover;display:flex;align-items:center;justify-content:center;position:relative}.con-card .con-capa::after{content:"";position:absolute;inset:0;background:rgba(13,32,48,.45)}.con-card .con-capa img{aspect-ratio:auto;width:auto;position:relative;z-index:1;max-width:60%;max-height:70px;object-fit:contain}
 .con-logo-p{height:90px;border:1px dashed var(--line);border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px;background:#f4f1ea;color:var(--muted);font-size:13px}.con-logo-p img{max-height:70px;max-width:80%;object-fit:contain}
 .vit-tag{display:inline-block;align-self:flex-start;margin:6px 0 2px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 9px;border-radius:999px;background:#f3ead8;color:#7a5f2c}.vit-tag.super{background:#0d2030;color:#e6cf9f}
+.rep{display:grid;gap:8px}.rep-it{border:1px solid var(--line);border-radius:12px;background:#fff}.rep-it.oculto{opacity:.65;background:#f7f4ee}
+.rep-hd{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 4px}.rep-tit{flex:1;min-width:0;text-align:left;background:none;border:0;font:inherit;font-weight:700;font-size:14px;padding:8px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rep-tit small{font-weight:500;color:var(--muted)}
+.rep-bd{padding:4px 12px 12px;border-top:1px solid var(--line)}.rep-bd .f{margin-top:10px}.rep-bd input,.rep-bd textarea{width:100%}
+.pg-bt button.conf{width:auto;padding:0 8px;background:#fbe9e7;border-color:#e3a59b;color:#a23b2a;font-size:12px;font-weight:700}.pg-bt button.on{background:#f3e7cc;border-color:#c9b07c}
 .pb-lista{display:grid;gap:8px}.pb-it{display:flex;gap:12px;align-items:center;text-align:left;width:100%;padding:8px;border:1px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font:inherit}.pb-it:hover{border-color:#c9b07c}.pb-it img,.pb-sem{width:64px;height:46px;border-radius:8px;object-fit:cover;flex:none;background:#f1ece2;display:flex;align-items:center;justify-content:center;font-size:10px;color:#9a8f7c}.pb-it b{display:block;font-size:14px}.pb-it small{color:var(--muted);font-size:12px}
 .pg-lista{display:grid;gap:8px}.pg-it{display:grid;grid-template-columns:72px 1fr auto;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:10px;background:#fff}.pg-it img{width:72px;height:52px;object-fit:cover;border-radius:7px}.pg-it input{height:38px;border:1.5px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:14px;min-width:0}.pg-bt{display:flex;gap:4px}.pg-bt button{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}.pg-bt button:disabled{opacity:.35;cursor:default}
 .bp-lista{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:#fff;margin-top:8px}.bp-it{display:flex;gap:8px;align-items:flex-start;padding:7px 2px;font-size:13.5px;border-bottom:1px solid #f0ece4;cursor:pointer}.bp-it[hidden]{display:none}.bp-it input{margin-top:2px}
@@ -303,6 +307,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 <body>
 <div id="raiz"></div>
 <div class="toast" id="toast"></div>
+<script src="meta.js"></script>
 <script src="store.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -931,32 +936,96 @@ function ytLink(u){const t=String(u||'').trim();if(!/^(https?:\/\/)?([\w-]+\.)?(
 /* abre o cadastro clicado; se não achar, avisa em vez de abrir um formulário novo vazio */
 function abrirCard(lista,id,edita){const x=(id&&id!=='undefined'&&id!=='null')?lista.find(o=>o.id!=null&&o.id!==''&&String(o.id)===String(id)):null;if(!x){toast('Não foi possível abrir este cadastro','Recarregue a página e tente de novo.');return}edita(x)}
 /* bairros planejados: página própria no site (/bairro/<slug>), com os imóveis publicados vinculados aqui */
+/* ---------- editores repetíveis (bairros planejados): itens com ↑ ↓ duplicar, mostrar/ocultar e excluir com confirmação ---------- */
+const copia=o=>JSON.parse(JSON.stringify(o==null?null:o));
+function edGaleria(el,arr,op){op=op||{};
+  const desenha=()=>{el.innerHTML=`<div class="pg-lista">${arr.map((f,i)=>`<div class="pg-it"><img src="${esc(f.src)}" alt=""><input data-gl="${i}" value="${esc(f.legenda||'')}" placeholder="Legenda" maxlength="140"><div class="pg-bt">${op.capa?`<button type="button" data-gc="${i}" class="${f.capa?'on':''}" title="${f.capa?'Foto de abertura da galeria':'Usar como abertura da galeria'}">★</button>`:''}<button type="button" data-gu="${i}" ${i?'':'disabled'} title="Subir">↑</button><button type="button" data-gd="${i}" ${i<arr.length-1?'':'disabled'} title="Descer">↓</button><button type="button" data-gx="${i}" title="Remover">✕</button></div></div>`).join('')||'<small class="dica">Nenhuma foto.</small>'}</div>
+    <label class="btn b-linha" style="cursor:pointer;width:100%;margin-top:8px">⬆ Adicionar fotos<input type="file" accept="image/*" multiple hidden data-gup></label>`;
+    $$('[data-gl]',el).forEach(x=>x.oninput=()=>{arr[+x.dataset.gl].legenda=x.value});
+    const troca=(i,j)=>{[arr[i],arr[j]]=[arr[j],arr[i]];desenha()};
+    $$('[data-gu]',el).forEach(x=>x.onclick=()=>troca(+x.dataset.gu,+x.dataset.gu-1));$$('[data-gd]',el).forEach(x=>x.onclick=()=>troca(+x.dataset.gd,+x.dataset.gd+1));
+    $$('[data-gx]',el).forEach(x=>x.onclick=()=>{arr.splice(+x.dataset.gx,1);desenha()});
+    $$('[data-gc]',el).forEach(x=>x.onclick=()=>{const k=+x.dataset.gc;const on=!arr[k].capa;arr.forEach(f=>delete f.capa);if(on)arr[k].capa=true;desenha()});
+    $('[data-gup]',el).onchange=async ev=>{const F=[...ev.target.files];let n=0;for(const f of F){try{arr.push({src:await lerImagem(f,1800),legenda:''});n++}catch(e){}}desenha();if(n)toast(n+' foto'+(n===1?'':'s')+' adicionada'+(n===1?'':'s'),'Elas são enviadas quando você clicar em Salvar')};
+  };desenha();
+}
+function edFoto(el,obj,k,rot){
+  const desenha=()=>{el.innerHTML=`<img src="${esc(obj[k]||'')}" alt="" style="width:100%;max-height:170px;object-fit:cover;border-radius:10px;margin-bottom:8px;${obj[k]?'':'display:none'}"><div style="display:flex;gap:8px"><label class="btn b-linha" style="cursor:pointer;flex:1">⬆ ${esc(rot||'Enviar foto')}<input type="file" accept="image/*" hidden data-fup></label>${obj[k]?'<button type="button" class="btn b-linha" data-frm>Remover</button>':''}</div>`;
+    $('[data-fup]',el).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{obj[k]=await lerImagem(f,1800);desenha();toast('Foto carregada','Ela é enviada quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}};
+    const rm=$('[data-frm]',el);if(rm)rm.onclick=()=>{obj[k]='';desenha()}};desenha();
+}
+const linhas=t=>String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);
+const numsTxt=N=>(N||[]).map(n=>n.valor+' | '+n.legenda).join('\n');
+const lerNums=t=>linhas(t).map(l=>{const [v,...r]=l.split('|');return {valor:(v||'').trim(),legenda:r.join('|').trim()}}).filter(n=>n.valor&&n.legenda);
+function edLista(el,arr,cfg){
+  const abertos=new Set();
+  const desenha=()=>{const cheio=cfg.max&&arr.length>=cfg.max;
+    el.innerHTML=`<div class="rep">${arr.map((it,i)=>`<div class="rep-it ${it.visivel===false?'oculto':''}" data-i="${i}"><div class="rep-hd"><button type="button" class="rep-tit" data-ab="${i}">${abertos.has(it._k)?'▾':'▸'} <span>${esc(cfg.rotulo(it,i)||'(sem título)')}</span>${it.visivel===false?' <small>· oculto</small>':''}</button>
+      <div class="pg-bt"><button type="button" data-ru="${i}" ${i?'':'disabled'} title="Subir">↑</button><button type="button" data-rd="${i}" ${i<arr.length-1?'':'disabled'} title="Descer">↓</button>${cfg.duplicar?`<button type="button" data-rc="${i}" title="Duplicar" ${cheio?'disabled':''}>⧉</button>`:''}${cfg.ocultar?`<button type="button" data-rv="${i}" title="${it.visivel===false?'Mostrar no site':'Ocultar no site'}">${it.visivel===false?'◌':'●'}</button>`:''}<button type="button" data-rx="${i}" title="Excluir">✕</button></div></div>
+      ${abertos.has(it._k)?`<div class="rep-bd">${cfg.corpo(it,i)}</div>`:''}</div>`).join('')||`<small class="dica">${esc(cfg.vazio||'Nada cadastrado.')}</small>`}</div>
+      <button type="button" class="btn b-linha" data-rn style="width:100%;margin-top:8px" ${cheio?'disabled':''}>+ ${esc(cfg.novoRot||'Adicionar')}${cfg.max?` (até ${cfg.max})`:''}</button>`;
+    $$('.rep-it',el).forEach(box=>{const i=+box.dataset.i,it=arr[i];
+      const atualiza=()=>{const t=$('.rep-tit span',box);if(t)t.textContent=cfg.rotulo(it,i)||'(sem título)'};
+      $$('[data-k]',box).forEach(x=>x.oninput=()=>{it[x.dataset.k]=x.value;atualiza()});
+      $$('[data-kl]',box).forEach(x=>x.oninput=()=>{it[x.dataset.kl]=linhas(x.value)});
+      $$('[data-kn]',box).forEach(x=>x.oninput=()=>{it[x.dataset.kn]=lerNums(x.value)});
+      if(abertos.has(it._k)&&cfg.depois)cfg.depois(box,it,i)});
+    const mexe=f=>()=>{f();desenha()};
+    $$('[data-ab]',el).forEach(x=>x.onclick=mexe(()=>{const k=arr[+x.dataset.ab]._k;abertos.has(k)?abertos.delete(k):abertos.add(k)}));
+    $$('[data-ru]',el).forEach(x=>x.onclick=mexe(()=>{const i=+x.dataset.ru;[arr[i-1],arr[i]]=[arr[i],arr[i-1]]}));
+    $$('[data-rd]',el).forEach(x=>x.onclick=mexe(()=>{const i=+x.dataset.rd;[arr[i+1],arr[i]]=[arr[i],arr[i+1]]}));
+    $$('[data-rc]',el).forEach(x=>x.onclick=mexe(()=>{const i=+x.dataset.rc;const c=copia(arr[i]);c._k=Rei.uid();if(c.id)c.id=String(c.id).charAt(0)+'-'+Rei.uid().slice(0,8);if(cfg.rotuloCopia)cfg.rotuloCopia(c);arr.splice(i+1,0,c);abertos.add(c._k)}));
+    $$('[data-rv]',el).forEach(x=>x.onclick=mexe(()=>{const it=arr[+x.dataset.rv];it.visivel=it.visivel===false}));
+    $$('[data-rx]',el).forEach(x=>x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent='Excluir?';x.classList.add('conf');x.title='Clique de novo para excluir';setTimeout(()=>{if(x.isConnected){delete x.dataset.c;x.textContent='✕';x.classList.remove('conf')}},4000);return}arr.splice(+x.dataset.rx,1);desenha()});
+    $('[data-rn]',el).onclick=mexe(()=>{const n=Object.assign({_k:Rei.uid()},cfg.novo());arr.push(n);abertos.add(n._k)});
+  };
+  arr.forEach(it=>{if(!it._k)it._k=Rei.uid()});desenha();
+}
+const semK=a=>(a||[]).map(x=>{const o=Object.assign({},x);delete o._k;return o});
 function bairrosTela(){
   const B=(db().bairros||[]).slice().sort((a,b)=>(a.ordem||99)-(b.ordem||99)||String(a.nome).localeCompare(b.nome));
   const pubs=()=>(db().imoveis||[]).filter(m=>!m.excluido&&m.estado==='publicado');
   const nVinc=b=>{const P=pubs().map(m=>String(m.id));return (b.imoveis||[]).filter(id=>P.includes(String(id))).length};
   $('#main').innerHTML=`<div class="top"><div><h1>Bairros planejados</h1><div class="sub">Cada bairro planejado tem uma página no site, com os empreendimentos publicados que você vincular aqui.</div></div><div class="acoes"><button class="btn b-ouro" id="novo">Novo bairro planejado</button></div></div>
   <div class="grid-c">${B.map(c=>`<div class="card cpost con-card" data-bp="${esc(c.id)}" style="cursor:pointer"><div class="con-capa" style="background-image:url('${esc(c.capa||'')}')">${c.logo?`<img src="${esc(c.logo)}" alt="">`:''}</div><div class="in"><small>${c.ativo!==false?'Publicado':'Oculto'}${c.destaque?' · destaque na página inicial':''}</small><b>${esc(c.nome)}</b><small>${nVinc(c)} empreendimento${nVinc(c)===1?'':'s'} vinculado${nVinc(c)===1?'':'s'}${(n=>n?' · '+n+' produto'+(n===1?'':'s'):'')(produtosDe(c.id).length)}${c.cidade?' · '+esc(c.cidade):''}</small></div></div>`).join('')||'<div class="vazio"><b>Nenhum bairro planejado</b><p>Clique em "Novo bairro planejado" para começar.</p></div>'}</div>`;
-  const edita=c=>{const novo=!c;c=c||{id:Rei.uid(),ativo:true,destaque:true,numeros:[],imoveis:[],mostrarConteudo:true};const nums=(c.numeros||[]).concat([{},{},{},{}]).slice(0,4);const sel=new Set((c.imoveis||[]).map(String));
+  const edita=c=>{const novo=!c;c=c||{id:Rei.uid(),ativo:true,destaque:true,numeros:[],imoveis:[],versao:2};const sel=new Set((c.imoveis||[]).map(String));
+    const C=ReiMeta.bairroCompleto(c);
+    const est={numeros:copia(C.numeros),temas:copia(C.secoesTema),fases:copia(C.fases),galeria:copia(C.galeria),faq:copia(C.faq),
+      local:Object.assign({endereco:'',geo:null,texto:'',mapsLink:'',pontos:[]},copia(C.local)||{}),cidade:Object.assign({titulo:'',texto:''},copia(C.cidadeSec)||{})};
     const P=pubs().sort((a,b)=>String(a.codigo||'').localeCompare(String(b.codigo||'')));
-    const temCont=!!(c.conteudo&&(c.conteudo.secoes||[]).length);
     modalForm(novo?'Novo bairro planejado':'Editar bairro planejado',`<div class="f"><label>Nome</label><input id="bn" value="${esc(c.nome||'')}" placeholder="Ex.: VivaPark Porto Belo"></div>
     <div class="f"><label>Frase de destaque (aparece no topo da página)</label><input id="bf" value="${esc(c.frase||'')}" placeholder="Ex.: O primeiro bairro parque do Brasil"></div>
     <div class="f"><label>Chamada curta (cards da página inicial e da lista)</label><textarea id="br" rows="2">${esc(c.resumo||'')}</textarea></div>
     <div class="f"><label>Cidade</label><input id="bc" value="${esc(c.cidade||'')}" placeholder="Ex.: Porto Belo"></div>
     <div class="f"><label>Sobre o bairro planejado (um parágrafo por linha)</label><textarea id="bt" style="min-height:180px">${esc(c.texto||'')}</textarea></div>
-    <div class="f"><label>Números e destaques (opcional)</label>${nums.map((n,i)=>`<div style="display:grid;grid-template-columns:130px 1fr;gap:8px;margin-bottom:8px"><input data-bnv="${i}" value="${esc(n.valor||'')}" placeholder="Ex.: 13 km"><input data-bnl="${i}" value="${esc(n.legenda||'')}" placeholder="Ex.: pista no parque"></div>`).join('')}</div>
+    <div class="f"><label>Números em destaque (até 6, opcional)</label><div id="edNums"></div></div>
     <div class="f"><label>Logo (de preferência PNG com fundo transparente, claro, porque aparece sobre a foto)</label><div class="con-logo-p" id="bLogoP" style="background:#0d2030">${c.logo?`<img src="${esc(c.logo)}" alt="">`:'<span style="color:#d0c8b8">Sem logo</span>'}</div><label class="btn b-linha" style="cursor:pointer;width:100%">⬆ Enviar logo<input type="file" accept="image/*" id="bLogoUp" hidden></label></div>
     <div class="f"><label>Foto de capa (na horizontal)</label><img id="bCapaP" src="${esc(c.capa||'')}" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:12px;margin-bottom:8px;${c.capa?'':'display:none'}"><label class="btn b-linha" style="cursor:pointer;width:100%">⬆ Enviar foto de capa<input type="file" accept="image/*" id="bCapaUp" hidden></label></div>
     <h3 class="con-bloco">Destaque da página (opcional)</h3><small class="dica" style="margin:-4px 0 12px">Aparece ao lado do texto "Sobre". Com vídeo, mostra o vídeo; sem vídeo, a imagem; sem nenhum dos dois, os números em destaque.</small>
     <div class="f"><label>Vídeo do YouTube (link)</label><input id="bmv" value="${esc(c.midiaVideo||'')}" placeholder="https://www.youtube.com/watch?v=..."><small class="con-erro" id="bmvErro" hidden>Use um link do YouTube, como https://www.youtube.com/watch?v=... ou https://youtu.be/...</small></div>
     <div class="f"><label>Imagem de destaque</label><img id="bMidP" src="${esc(c.midiaImg||'')}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-bottom:8px;${c.midiaImg?'':'display:none'}"><div style="display:flex;gap:8px"><label class="btn b-linha" style="cursor:pointer;flex:1">⬆ Enviar imagem<input type="file" accept="image/*" id="bMidUp" hidden></label><button type="button" class="btn b-linha" id="bMidRm" ${c.midiaImg?'':'hidden'}>Remover imagem</button></div></div>
     <div class="f"><label>Legenda curta do destaque (até 120 caracteres)</label><input id="bml" maxlength="120" value="${esc(c.midiaLegenda||'')}"></div>
+    <h3 class="con-bloco">Seções temáticas</h3><small class="dica" style="margin:-4px 0 10px">Conceito, educação, saúde, esporte e lazer, comércio, segurança, infraestrutura, sustentabilidade, mobilidade… Aparecem na ordem desta lista, alternando foto e texto. O título curto vira o item da barra de navegação da página.</small>
+    <div class="f"><div id="edTemas"></div></div>
+    <h3 class="con-bloco">Fases e etapas</h3><small class="dica" style="margin:-4px 0 10px">Ex.: Expansão I, II, III.</small>
+    <div class="f"><div id="edFases"></div></div>
+    <h3 class="con-bloco">Galeria do bairro</h3><small class="dica" style="margin:-4px 0 10px">A foto marcada com ★ abre a galeria. As fotos são reduzidas antes de enviar.</small>
+    <div class="f"><div id="edGal"></div></div>
+    <h3 class="con-bloco">Localização</h3>
+    <div class="f"><label>Endereço ou referência</label><input id="blE" value="${esc(est.local.endereco||'')}" placeholder="Ex.: Rodovia BR-101, km 150, Porto Belo"></div>
+    <div class="f"><label>Coordenadas do bairro (latitude, longitude)</label><input id="blG" value="${esc((est.local.geo||[]).join(', '))}" placeholder="Ex.: -27.16413, -48.60489"><small class="dica">No Google Maps, clique com o botão direito no ponto e copie os números.</small></div>
+    <div class="f"><label>Link do Google Maps (opcional)</label><input id="blM" value="${esc(est.local.mapsLink||'')}" placeholder="https://maps.app.goo.gl/..."></div>
+    <div class="f"><label>Texto sobre a localização (opcional)</label><input id="blT" value="${esc(est.local.texto||'')}"></div>
+    <div class="f"><label>Pontos próximos</label><div id="edPontos"></div></div>
+    <h3 class="con-bloco">A cidade</h3>
+    <div class="f"><label>Título</label><input id="bcT" value="${esc(est.cidade.titulo||'')}" placeholder="Ex.: Porto Belo"></div>
+    <div class="f"><label>Texto (um parágrafo por linha)</label><textarea id="bcX" style="min-height:120px">${esc(est.cidade.texto||'')}</textarea></div>
+    <h3 class="con-bloco">Perguntas frequentes</h3>
+    <div class="f"><div id="edFaq"></div></div>
     <h3 class="con-bloco">Empreendimentos do bairro</h3><small class="dica" style="margin:-4px 0 10px">Marque os imóveis publicados que ficam neste bairro planejado. Eles aparecem na página do bairro.</small>
     <div class="f"><input id="bBusca" placeholder="Filtrar por nome ou código"><div class="bp-lista" id="bLista">${P.map(m=>`<label class="bp-it" data-txt="${esc(((m.codigo||'')+' '+(m.titulo||'')).toLowerCase())}"><input type="checkbox" value="${esc(m.id)}" ${sel.has(String(m.id))?'checked':''}> <b>${esc(m.codigo||'')}</b> ${esc(m.titulo||'')}</label>`).join('')||'<small class="dica">Nenhum imóvel publicado ainda.</small>'}</div><small class="dica" id="bConta"></small></div>
     <h3 class="con-bloco">Produtos do bairro</h3><small class="dica" style="margin:-4px 0 10px">Ex.: lotes residenciais, salas comerciais. Cada produto publicado ganha um cartão na página do bairro e uma página própria (/bairro/${esc(c.slug||slugify(c.nome||'')||'bairro')}/produto), com o formulário de receber material no fim.</small>
     <div class="f">${novo?'<small class="dica">Salve o bairro primeiro; depois abra de novo para cadastrar os produtos.</small>':'<div class="pb-lista" id="bProds"></div><button type="button" class="btn b-linha" id="bProdNovo" style="width:100%;margin-top:8px">+ Novo produto</button>'}</div>
-    ${temCont?`<label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 4px"><input type="checkbox" id="bdet" ${c.mostrarConteudo!==false?'checked':''}> Mostrar as seções detalhadas importadas</label><small class="dica" style="margin:0 0 12px">Estrutura, produtos${(c.conteudo.secoes||[]).some(s=>s.id==='masterplan')?', masterplan':''}${(c.conteudo.secoes||[]).some(s=>s.id==='galeria')?', galeria':''}, localização e a cidade, trazidas do site antigo. Ficam guardadas mesmo se você desmarcar.</small>`:''}
     <div class="f"><label>Ordem de exibição (1 aparece primeiro)</label><input id="bo" inputmode="numeric" value="${esc(c.ordem||'')}" placeholder="Ex.: 1"></div>
     <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 8px"><input type="checkbox" id="bat" ${c.ativo!==false?'checked':''}> Publicado no site</label>
     <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:0 0 12px"><input type="checkbox" id="bde" ${c.destaque?'checked':''}> Destaque na página inicial</label>`,
@@ -964,15 +1033,49 @@ function bairrosTela(){
       const sl=c.slug&&slugify(c.nome||'')===slugify(n)?c.slug:slugify(n);
       if((db().bairros||[]).some(x=>String(x.id)!==String(c.id)&&((x.slug||slugify(x.nome||''))===sl||slugify(x.nome||'')===slugify(n)))){toast('Já existe um bairro planejado com esse nome','Edite o existente em vez de criar outro.');return false}
       const mv=$('#bmv',d).value.trim();if(mv&&!ytLink(mv)){$('#bmvErro',d).hidden=false;toast('Link de vídeo inválido','Use um link do YouTube.');return false}
-      const numeros=[0,1,2,3].map(i=>({valor:$(`[data-bnv="${i}"]`,d).value.trim(),legenda:$(`[data-bnl="${i}"]`,d).value.trim()})).filter(x=>x.valor&&x.legenda);
+      const numeros=semK(est.numeros).map(x=>({valor:String(x.valor||'').trim(),legenda:String(x.legenda||'').trim()})).filter(x=>x.valor&&x.legenda).slice(0,6);
+      const gtxt=$('#blG',d).value.trim();const gm=gtxt.match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);if(gtxt&&!gm){toast('Coordenadas inválidas','Use o formato -27.164, -48.604');return false}
+      const ml=$('#blM',d).value.trim();if(ml&&!/^https?:\/\//i.test(ml)){toast('Link do Google Maps inválido','Comece com https://');return false}
+      const pontos=semK(est.local.pontos).map(p=>{const m=String(p.coord||'').match(/(-?\d+(?:\.\d+)?)\s*[,; ]\s*(-?\d+(?:\.\d+)?)/);const o={nome:String(p.nome||'').trim(),dist:String(p.dist||'').trim(),desc:String(p.desc||'').trim()};if(m){o.lat=+m[1];o.lng=+m[2]}return o}).filter(p=>p.nome);
+      const local={endereco:$('#blE',d).value.trim(),geo:gm?[+gm[1],+gm[2]]:null,mapsLink:ml,texto:$('#blT',d).value.trim(),pontos};
+      const limpaTema=t=>({id:t.id||'t-'+Rei.uid().slice(0,8),menu:String(t.menu||'').trim(),titulo:String(t.titulo||'').trim(),texto:String(t.texto||'').trim(),itens:(t.itens||[]).filter(Boolean),capa:t.capa||'',galeria:(t.galeria||[]).filter(f=>f&&f.src).map(f=>({src:f.src,legenda:String(f.legenda||'').trim()})),video:String(t.video||'').trim(),visivel:t.visivel!==false});
+      const temas=semK(est.temas).map(limpaTema);
+      const vruim=temas.find(t=>t.video&&!ytLink(t.video));if(vruim){toast('Vídeo inválido na seção "'+(vruim.menu||vruim.titulo||'sem título')+'"','Use um link do YouTube.');return false}
+      const fases=semK(est.fases).map(f=>({id:f.id||'f-'+Rei.uid().slice(0,8),nome:String(f.nome||'').trim(),texto:String(f.texto||'').trim(),foto:f.foto||'',numeros:(f.numeros||[]).filter(n=>n.valor&&n.legenda),visivel:f.visivel!==false}));
+      const faq=semK(est.faq).map(f=>({pergunta:String(f.pergunta||'').trim(),resposta:String(f.resposta||'').trim(),visivel:f.visivel!==false})).filter(f=>f.pergunta||f.resposta);
+      const galeria=semK(est.galeria).filter(f=>f&&f.src).map(f=>Object.assign({src:f.src,legenda:String(f.legenda||'').trim()},f.capa?{capa:true}:{}));
+      const cidadeSec={titulo:$('#bcT',d).value.trim(),texto:$('#bcX',d).value.trim()};
+
       const imoveis=$$('#bLista input:checked',d).map(x=>x.value);
       const midiaImg=d.dataset.mid==='__rm'?'':(d.dataset.mid||c.midiaImg||'');
-      Rei.salvarBairro(Object.assign(c,{nome:n,slug:sl,frase:$('#bf',d).value.trim(),resumo:$('#br',d).value.trim(),cidade:$('#bc',d).value.trim(),texto:$('#bt',d).value.trim(),numeros,imoveis,
+      Rei.salvarBairro(ReiMeta.bairroParaGravar(Object.assign(c,{secoesTema:temas,fases,galeria,faq,local,cidadeSec,nome:n,slug:sl,frase:$('#bf',d).value.trim(),resumo:$('#br',d).value.trim(),cidade:$('#bc',d).value.trim(),texto:$('#bt',d).value.trim(),numeros,imoveis,
         midiaVideo:mv,midiaImg,midiaLegenda:$('#bml',d).value.trim().slice(0,120),logo:d.dataset.logo||c.logo||'',capa:d.dataset.cap||c.capa||'',
-        ordem:parseInt($('#bo',d).value,10)||null,ativo:$('#bat',d).checked,destaque:$('#bde',d).checked,mostrarConteudo:$('#bdet',d)?$('#bdet',d).checked:c.mostrarConteudo!==false}));toast('Bairro planejado salvo')},
+        ordem:parseInt($('#bo',d).value,10)||null,ativo:$('#bat',d).checked,destaque:$('#bde',d).checked})));toast('Bairro planejado salvo')},
     novo?null:()=>Rei.excluirBairro(c.id));
     const d=[...document.querySelectorAll('.drawer')].pop();
     const conta=()=>{$('#bConta',d).textContent=$$('#bLista input:checked',d).length+' selecionado(s)'};conta();
+    const inp=(k,ph,v,extra)=>`<input data-k="${k}" value="${esc(v||'')}" placeholder="${esc(ph||'')}" ${extra||''}>`;
+    edLista($('#edNums',d),est.numeros,{max:6,novoRot:'Adicionar número',vazio:'Nenhum número.',rotulo:it=>[it.valor,it.legenda].filter(Boolean).join(' · '),novo:()=>({valor:'',legenda:''}),
+      corpo:it=>`<div style="display:grid;grid-template-columns:140px 1fr;gap:8px">${inp('valor','Ex.: +230 mil m²',it.valor)}${inp('legenda','Ex.: de áreas verdes',it.legenda)}</div>`});
+    edLista($('#edTemas',d),est.temas,{duplicar:true,ocultar:true,novoRot:'Nova seção temática',vazio:'Nenhuma seção temática.',rotulo:it=>it.menu||it.titulo,novo:()=>({id:'t-'+Rei.uid().slice(0,8),menu:'',titulo:'',texto:'',itens:[],capa:'',galeria:[],video:'',visivel:true}),rotuloCopia:c=>{c.menu=(c.menu||c.titulo||'Seção')+' (cópia)'},
+      corpo:it=>`<div class="f"><label>Título curto (menu e âncora)</label>${inp('menu','Ex.: Educação',it.menu,'maxlength="28"')}</div><div class="f"><label>Título da seção</label>${inp('titulo','Ex.: Escolas a poucos passos de casa',it.titulo)}</div>
+        <div class="f"><label>Texto (um parágrafo por linha)</label><textarea data-k="texto" style="min-height:110px">${esc(it.texto||'')}</textarea></div>
+        <div class="f"><label>Itens e diferenciais (um por linha)</label><textarea data-kl="itens" rows="4">${esc((it.itens||[]).join('\n'))}</textarea></div>
+        <div class="f"><label>Foto de capa (opcional)</label><div data-tfoto></div></div>
+        <div class="f"><label>Vídeo do YouTube (opcional, aparece no lugar da foto)</label>${inp('video','https://www.youtube.com/watch?v=...',it.video)}</div>
+        <div class="f"><label>Galeria da seção (opcional)</label><div data-tgal></div></div>`,
+      depois:(box,it)=>{it.galeria=it.galeria||[];edFoto($('[data-tfoto]',box),it,'capa','Enviar foto');edGaleria($('[data-tgal]',box),it.galeria)}});
+    edLista($('#edFases',d),est.fases,{duplicar:true,ocultar:true,novoRot:'Nova fase',vazio:'Nenhuma fase.',rotulo:it=>it.nome,novo:()=>({id:'f-'+Rei.uid().slice(0,8),nome:'',texto:'',foto:'',numeros:[],visivel:true}),rotuloCopia:c=>{c.nome=(c.nome||'Fase')+' (cópia)'},
+      corpo:it=>`<div class="f"><label>Nome da fase</label>${inp('nome','Ex.: Expansão II',it.nome)}</div><div class="f"><label>Texto (um parágrafo por linha)</label><textarea data-k="texto" rows="4">${esc(it.texto||'')}</textarea></div>
+        <div class="f"><label>Foto (opcional)</label><div data-ffoto></div></div><div class="f"><label>Números da fase (opcional, um por linha: valor | rótulo)</label><textarea data-kn="numeros" rows="3" placeholder="320 | lotes">${esc(numsTxt(it.numeros))}</textarea></div>`,
+      depois:(box,it)=>edFoto($('[data-ffoto]',box),it,'foto','Enviar foto')});
+    edGaleria($('#edGal',d),est.galeria,{capa:true});
+    est.local.pontos.forEach(p=>{p.coord=p.lat!=null&&p.lng!=null?p.lat+', '+p.lng:''});
+    edLista($('#edPontos',d),est.local.pontos,{novoRot:'Novo ponto próximo',vazio:'Nenhum ponto.',rotulo:it=>[it.nome,it.dist].filter(Boolean).join(' · '),novo:()=>({nome:'',dist:'',desc:'',coord:''}),
+      corpo:it=>`<div style="display:grid;grid-template-columns:1fr 120px;gap:8px">${inp('nome','Ex.: Praia do Perequê',it.nome)}${inp('dist','Ex.: 2,1 km',it.dist)}</div><div style="margin-top:8px">${inp('desc','Descrição curta (opcional)',it.desc)}</div><div style="margin-top:8px">${inp('coord','Coordenadas do pino no mapa (opcional): -27.15, -48.55',it.coord)}</div>`});
+    edLista($('#edFaq',d),est.faq,{ocultar:true,novoRot:'Nova pergunta',vazio:'Nenhuma pergunta.',rotulo:it=>it.pergunta,novo:()=>({pergunta:'',resposta:'',visivel:true}),
+      corpo:it=>`<div class="f"><label>Pergunta</label>${inp('pergunta','Ex.: O bairro tem escola?',it.pergunta)}</div><div class="f"><label>Resposta</label><textarea data-k="resposta" rows="4">${esc(it.resposta||'')}</textarea></div>`});
+
     $$('#bLista input',d).forEach(x=>x.onchange=conta);
     $('#bBusca',d).oninput=ev=>{const q=ev.target.value.trim().toLowerCase();$$('#bLista .bp-it',d).forEach(l=>l.hidden=!!q&&!l.dataset.txt.includes(q))};
     $('#bLogoUp',d).onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{d.dataset.logo=await lerImagem(f,700,true);$('#bLogoP',d).innerHTML=`<img src="${d.dataset.logo}" alt="">`;toast('Logo carregado','Ele é enviado quando você clicar em Salvar')}catch(e){toast('Não foi possível ler essa imagem')}};

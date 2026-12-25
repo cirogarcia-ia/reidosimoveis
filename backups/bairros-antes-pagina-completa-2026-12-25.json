@@ -1,0 +1,352 @@
+[
+ {
+  "id": "15a5cbc0-ace0-4dc9-a84b-a619e796cd96",
+  "criado_em": "2026-12-23 16:15:57.975484+00",
+  "dados": {
+   "id": "15a5cbc0-ace0-4dc9-a84b-a619e796cd96",
+   "capa": "",
+   "logo": "",
+   "nome": "All Wert Porto Belo",
+   "slug": "all-wert-porto-belo",
+   "ativo": true,
+   "frase": "Golfe, tênis e resort em Porto Belo",
+   "ordem": null,
+   "texto": "O All Wert Porto Belo reúne os empreendimentos do complexo All Resort, da All Wert Empreendimentos, em Porto Belo, com proposta de golfe, tênis e resort. Fazem parte do conjunto o Terra All Resort, o Porto Belo Tennis All Resort e o Golf View All Resort.",
+   "cidade": "Porto Belo",
+   "resumo": "Golfe, tênis e resort em Porto Belo, no complexo All Resort da All Wert Empreendimentos.",
+   "imoveis": [
+    "477f9fe2-5b9b-4313-ace0-237085764031",
+    "2c6b3adf-1cfd-432d-84b8-55aea0b360dc",
+    "e72c6d5d-b79d-4b7b-92ca-d3ed3ecd1d30"
+   ],
+   "numeros": [
+    {
+     "valor": "3",
+     "legenda": "empreendimentos vinculados"
+    },
+    {
+     "valor": "Golfe",
+     "legenda": "no complexo All Resort"
+    },
+    {
+     "valor": "Tênis",
+     "legenda": "no complexo All Resort"
+    },
+    {
+     "valor": "Resort",
+     "legenda": "em Porto Belo"
+    }
+   ],
+   "destaque": true,
+   "midiaImg": "",
+   "midiaVideo": "",
+   "midiaLegenda": "",
+   "mostrarConteudo": true
+  }
+ },
+ {
+  "id": "b-vivapark-porto-belo",
+  "criado_em": "2026-12-23 15:23:05.304197+00",
+  "dados": {
+   "id": "b-vivapark-porto-belo",
+   "capa": "img/imagens_vivapark_parque.webp",
+   "logo": "",
+   "nome": "VivaPark Porto Belo",
+   "slug": "vivapark-porto-belo",
+   "ativo": true,
+   "frase": "Primeiro bairro parque do Brasil, em Porto Belo",
+   "ordem": 1,
+   "texto": "O VivaPark Porto Belo é o primeiro bairro parque do Brasil, em Porto Belo, desenvolvido pela master desenvolvedora Vokkan.\nA Vokkan possui um landbank de 7 milhões de m² e assina o urbanismo do bairro em parceria com Jaime Lerner, referência mundial em planejamento urbano.\nSão 230 mil m² de áreas verdes, com estrutura completa de educação, saúde, trabalho e lazer, para viver, trabalhar e aproveitar o melhor da cidade em um só lugar.",
+   "cidade": "Porto Belo",
+   "origem": "dados.js (migrado em 23/12/2026)",
+   "resumo": "Uma ampla área residencial com estrutura completa de educação, trabalho, compras, lazer e cultura, proporcionando a melhor qualidade de vida no litoral brasileiro.",
+   "imoveis": [
+    "7fdc1869-3dd7-46af-8d27-fa780b3b49a8",
+    "2ea9d87f-722a-4935-9c8a-7f11acabf7b5",
+    "d6b815ad-c2bd-4538-87ea-71aa651bf642",
+    "51eac875-bb89-4663-a98b-7eaeddb48b4b",
+    "94fd289d-d823-4708-bec0-a3432c70b5c1",
+    "39d280b3-3a88-4bad-8bcf-92497d938598",
+    "770cc3bc-c696-4ffc-b6aa-db0d80da8baa",
+    "4823e0ba-1cc5-4ada-a94a-7d05635a43f0",
+    "211701c7-00ea-49b7-bf1d-1c209b10f9da",
+    "e34dbb0e-01d2-4c31-b672-f91172be9e4b",
+    "e8885e06-e1ca-4535-86a2-6c28fc4e1937"
+   ],
+   "numeros": [
+    {
+     "valor": "+7 milhões m²",
+     "legenda": "de landbank da Vokkan"
+    },
+    {
+     "valor": "+230 mil m²",
+     "legenda": "de áreas verdes"
+    },
+    {
+     "valor": "11",
+     "legenda": "empreendimentos"
+    }
+   ],
+   "conteudo": {
+    "geo": [
+     -27.1641333,
+     -48.6048934
+    ],
+    "secoes": [
+     {
+      "id": "pilares",
+      "grupos": [
+       {
+        "img": null,
+        "itens": [
+         "Fechamento digital, sem muros",
+         "Sistemas analíticos 24 horas",
+         "Reconhecimento facial",
+         "Reconhecimento de veículos",
+         "Bollards",
+         "Totens de segurança"
+        ],
+        "titulo": "Segurança"
+       },
+       {
+        "img": null,
+        "itens": [
+         "Cabeamento 100% subterrâneo",
+         "Maior eficiência energética e alta estabilidade",
+         "Sem poluição visual",
+         "Fibra óptica em todos os espaços"
+        ],
+        "titulo": "Infraestrutura"
+       },
+       {
+        "img": null,
+        "itens": [
+         "Estação de tratamento de esgoto",
+         "Rede de drenagem com tubulação em PEAD",
+         "Iluminação LED"
+        ],
+        "titulo": "Sustentabilidade"
+       }
+      ],
+      "kicker": "Estrutura",
+      "titulo": "Um ecossistema completo"
+     },
+     {
+      "id": "produtos",
+      "cards": [
+       {
+        "img": "img/imagens_vivapark_lotes.webp",
+        "link": null,
+        "itens": [
+         "Terrenos de 360 m² a 716 m²",
+         "Pista de caminhada e academia ao ar livre",
+         "Bicicletário e playgrounds"
+        ],
+        "texto": "",
+        "kicker": "Lotes",
+        "titulo": "Lotes residenciais"
+       },
+       {
+        "img": "img/imagens_vivapark_residencial.webp",
+        "link": "vista-jardins-vivapark",
+        "itens": [
+         "Apartamentos de 117 m² a 684 m²",
+         "Pé-direito duplo de 6 metros",
+         "3.000 m² de área de lazer",
+         "Piscinas, playgrounds e muito mais"
+        ],
+        "texto": "Apartamentos de 2 a 4 suítes, de 119 a 668 m², todos com vista para o parque central do VivaPark, em Porto Belo.",
+        "kicker": "Residencial",
+        "titulo": "Vista Jardins"
+       },
+       {
+        "img": "img/midia_mw02kl1p-e3aee531a9f74cd3.webp",
+        "link": "vertice-vivapark",
+        "itens": [
+         "Studios e apartamentos de 31 m² a 161 m²",
+         "Salas comerciais de 40 m² a 190 m²"
+        ],
+        "texto": "Uso misto no coração do VivaPark: studios e apartamentos de 1 e 2 suítes, de 31 a 161 m², e salas comerciais de 40 a 190 m², em Porto Belo.",
+        "kicker": "Uso misto",
+        "titulo": "Vértice"
+       },
+       {
+        "img": "img/midia_mw0o4j7u-991b50fbae249ead.webp",
+        "link": "ventura-vivapark",
+        "itens": [
+         "Apartamentos de 61 m² a 98 m²",
+         "De 1 suíte + 1 dormitório a 3 suítes",
+         "Piscina no rooftop",
+         "Arquitetura de Manoel Doria"
+        ],
+        "texto": "Apartamentos de 1 a 3 suítes, com 10 unidades por andar.",
+        "kicker": "Residencial",
+        "titulo": "Ventura"
+       },
+       {
+        "img": "img/midia_mw0o4k4j-ea03548b3873bcd1.webp",
+        "link": "videiras-residence-vivapark",
+        "itens": [
+         "Apartamentos de 118 m² a 159 m², todos com 3 suítes",
+         "Gardens de 197 m² a 304 m²",
+         "2 vagas por apartamento",
+         "Lazer no rooftop com piscina aquecida"
+        ],
+        "texto": "Torre única com todos os apartamentos de 3 suítes.",
+        "kicker": "Residencial",
+        "titulo": "Videiras Residence"
+       },
+       {
+        "img": "img/midia_mw0o4l7j-ba6482e5bc4366a8.webp",
+        "link": "veleiros-residence-vivapark",
+        "itens": [
+         "Apartamentos de 44 m² a 246 m²",
+         "Lofts duplex e 2 suítes",
+         "5 pavimentos de lazer"
+        ],
+        "texto": "Três torres, de lofts duplex a 2 suítes.",
+        "kicker": "Residencial",
+        "titulo": "Veleiros Residence"
+       }
+      ],
+      "kicker": "Produtos",
+      "titulo": "Estrutura completa para morar e trabalhar"
+     },
+     {
+      "id": "localizacao",
+      "maps": "https://www.google.com/maps/search/?api=1&query=-27.1641333,-48.6048934",
+      "texto": "Distâncias dos pontos próximos em linha reta.",
+      "kicker": "",
+      "pontos": [
+       {
+        "desc": "Colégio Bom Jesus, dentro do VivaPark",
+        "dist": "350 m",
+        "nome": "Escola"
+       },
+       {
+        "desc": "Brasil Atacadista",
+        "dist": "550 m",
+        "nome": "Mercado"
+       },
+       {
+        "desc": "Mercado e Padaria Vó Maria",
+        "dist": "1,1 km",
+        "nome": "Padaria"
+       },
+       {
+        "desc": "Rickfarma",
+        "dist": "1,2 km",
+        "nome": "Farmácia 24h"
+       },
+       {
+        "desc": "UPA 24h Porto Belo",
+        "dist": "1,5 km",
+        "nome": "Pronto atendimento"
+       },
+       {
+        "desc": "Criskah Café",
+        "dist": "1,9 km",
+        "nome": "Café"
+       },
+       {
+        "desc": "Praia do Perequê",
+        "dist": "3,2 km",
+        "nome": "Praia"
+       },
+       {
+        "desc": "Shopping Russi & Russi, em Itapema",
+        "dist": "3,9 km",
+        "nome": "Compras"
+       }
+      ],
+      "titulo": "Localização",
+      "endereco": ""
+     },
+     {
+      "id": "cidade",
+      "img": null,
+      "dados": [],
+      "texto": [
+       "O VivaPark está localizado em Porto Belo, um paraíso do litoral de Santa Catarina, cercado por belas praias e pela Mata Atlântica — região estratégica para o turismo, além de um lugar completo para se viver bem."
+      ],
+      "kicker": "A cidade",
+      "titulo": "Porto Belo"
+     }
+    ],
+    "entorno": [
+     {
+      "n": 1,
+      "lat": -27.1626884,
+      "lng": -48.6016892,
+      "desc": "Colégio Bom Jesus, dentro do VivaPark",
+      "dist": "350 m",
+      "nome": "Escola"
+     },
+     {
+      "n": 2,
+      "lat": -27.160333,
+      "lng": -48.601463,
+      "desc": "Brasil Atacadista",
+      "dist": "550 m",
+      "nome": "Mercado"
+     },
+     {
+      "n": 3,
+      "lat": -27.1580079,
+      "lng": -48.5957165,
+      "desc": "Mercado e Padaria Vó Maria",
+      "dist": "1,1 km",
+      "nome": "Padaria"
+     },
+     {
+      "n": 4,
+      "lat": -27.1581251,
+      "lng": -48.5953785,
+      "desc": "Rickfarma",
+      "dist": "1,2 km",
+      "nome": "Farmácia 24h"
+     },
+     {
+      "n": 5,
+      "lat": -27.1574806,
+      "lng": -48.591843,
+      "desc": "UPA 24h Porto Belo",
+      "dist": "1,5 km",
+      "nome": "Pronto atendimento"
+     },
+     {
+      "n": 6,
+      "lat": -27.1543821,
+      "lng": -48.5891031,
+      "desc": "Criskah Café",
+      "dist": "1,9 km",
+      "nome": "Café"
+     },
+     {
+      "n": 7,
+      "lat": -27.1513889,
+      "lng": -48.5755556,
+      "desc": "Praia do Perequê",
+      "dist": "3,2 km",
+      "nome": "Praia"
+     },
+     {
+      "n": 8,
+      "lat": -27.1287625,
+      "lng": -48.6012715,
+      "desc": "Shopping Russi & Russi, em Itapema",
+      "dist": "3,9 km",
+      "nome": "Compras"
+     }
+    ],
+    "dadosSobre": [],
+    "kickerSobre": ""
+   },
+   "destaque": true,
+   "midiaImg": "",
+   "midiaVideo": "",
+   "midiaLegenda": "",
+   "mostrarConteudo": true
+  }
+ }
+]

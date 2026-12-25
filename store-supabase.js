@@ -197,7 +197,14 @@
     },
     salvarBairro(c) {
       const i = DB.bairros.findIndex((x) => x.id === c.id); if (i >= 0) DB.bairros[i] = c; else DB.bairros.push(c); avisa(false);
-      enfileira(async () => { await subirCampos(c, ['logo', 'capa', 'midiaImg'], 'bairros'); ok(await sb.from('bairros').upsert({ id: String(c.id), dados: c })); });
+      enfileira(async () => {
+        await subirCampos(c, ['logo', 'capa', 'midiaImg'], 'bairros');
+        // fotos das seções, fases e galeria sobem para o Storage antes de gravar
+        for (const f of (c.galeria || [])) if (f && f.src) f.src = await subir(f.src, 'bairros');
+        for (const t of (c.secoesTema || [])) { if (t.capa) t.capa = await subir(t.capa, 'bairros'); for (const f of (t.galeria || [])) if (f && f.src) f.src = await subir(f.src, 'bairros'); }
+        for (const x of (c.fases || [])) if (x.foto) x.foto = await subir(x.foto, 'bairros');
+        ok(await sb.from('bairros').upsert({ id: String(c.id), dados: c })); avisa(false);
+      });
     },
     excluirBairro(id) {
       const P = DB.produtos.filter((x) => String(x.bairro) === String(id)).map((x) => String(x.id));
