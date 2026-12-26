@@ -8,11 +8,12 @@
   const ROT_CIDADE = { 'Itajaí': 'Praia Brava' };
   const TIPOS = ['Residencial', 'Comercial', 'Misto'];
   const catDe = (e) => { const t = String(e.tipo || '').toLowerCase(); return /lote|terreno/.test(t) ? 'Terreno' : /misto/.test(t) ? 'Misto' : /comercial|loja|sala/.test(t) ? 'Comercial' : 'Residencial'; };
-  const CIDADES_BUSCA = [['Itajaí', 'Praia Brava'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo']];
+  const CIDADES_BUSCA_BASE = [['Itajaí', 'Praia Brava'], ['Balneário Camboriú', 'Balneário Camboriú'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo'], ['Camboriú', 'Camboriú'], ['Tijucas', 'Tijucas']];
+  const cidadesBusca = () => CIDADES_BUSCA_BASE.filter(([c]) => FIXAS_MENU.includes(c) || temNaCidade(c));
   const FASES = [['Pré-lançamento', 'Pré-lançamento'], ['Lançamento', 'Lançamento'], ['Em obras', 'Em obra'], ['Pronto', 'Pronto']];
   const ESTAGIOS = ['Pré-lançamento', 'Lançamento', 'Em obras', 'Pronto'];
   const OBJETIVOS = ['Investimento', 'Moradia', 'Prefiro conversar antes'];
-  const FAIXAS = ['Até R$ 1 milhão', 'Até R$ 3 milhões', 'Até R$ 5 milhões', 'Acima de R$ 5 milhões', 'Prefiro conversar antes'];
+  const FAIXAS = ['Até R$ 3 milhões', 'De R$ 3 a 5 milhões', 'De R$ 5 a 10 milhões', 'Acima de R$ 10 milhões', 'Prefiro conversar antes'];
 
   const I = {
     seta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
@@ -37,7 +38,11 @@
   /* ---------- dados ---------- */
   const cfg = () => Rei.db.config;
   const brl = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
-  const CIDADES_MENU = [['Balneário Camboriú', 'Balneário Camboriú'], ['Itajaí', 'Praia Brava · Itajaí'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo'], ['Tijucas', 'Tijucas']];
+  const CIDADES_TODAS = [['Balneário Camboriú', 'Balneário Camboriú'], ['Itajaí', 'Praia Brava · Itajaí'], ['Itapema', 'Itapema'], ['Porto Belo', 'Porto Belo'], ['Camboriú', 'Camboriú'], ['Tijucas', 'Tijucas']];
+  // só entram nos menus, abas e filtros as cidades que têm algo publicado (imóvel ou bairro); as quatro principais sempre aparecem
+  const FIXAS_MENU = ['Balneário Camboriú', 'Itajaí', 'Itapema', 'Porto Belo'];
+  const temNaCidade = (c) => emps().some((e) => e.cidade === c) || bairros().some((b) => b.cidade === c);
+  const cidadesMenu = () => CIDADES_TODAS.filter(([c]) => FIXAS_MENU.includes(c) || temNaCidade(c));
   function cadParaEmp(m) {
     const specs = [m.area ? m.area + ' m²' : '', m.quartos ? m.quartos + (m.quartos == 1 ? ' quarto' : ' quartos') : '', m.suites ? m.suites + (m.suites == 1 ? ' suíte' : ' suítes') : '', m.vagas ? m.vagas + (m.vagas == 1 ? ' vaga' : ' vagas') : ''].filter(Boolean);
     const ag = agregados(m);
@@ -182,7 +187,25 @@
   }
   const REDES = [['instagram', 'Instagram', 'ig'], ['facebook', 'Facebook', 'fb'], ['linkedin', 'LinkedIn', 'li'], ['tiktok', 'TikTok', 'tt'], ['youtube', 'YouTube', 'yt'], ['whatsapp', 'WhatsApp', 'wa']];
   const redesHtml = (c) => REDES.filter(([k]) => c[k]).map(([k, n, ic]) => `<a href="${esc(redeUrl(k, c[k]))}" target="_blank" rel="noopener" aria-label="${n}">${I[ic]}</a>`).join('');
-  const fotoAv = (a, cls) => a.foto ? `<img class="${cls}" src="${esc(a.foto)}" alt="${esc(a.nome)}" loading="lazy">` : `<span class="${cls} sem">${esc(iniciais(a.nome))}</span>`;
+  const fotoAv = (a, cls) => a.foto ? `<img class="${cls}" src="${esc(a.foto)}" alt="${esc(a.nome)}" loading="lazy" crossorigin="anonymous" data-pessoa="${esc(iniciais(a.nome))}">` : `<span class="${cls} sem">${esc(iniciais(a.nome))}</span>`;
+  // foto de pessoa: se a imagem não for um retrato (logo, fundo xadrez de transparência, imagem quase toda cinza), mostra as iniciais
+  const fotoPessoa = (c, lazy) => c.foto ? `<img src="${esc(c.foto)}" alt="${esc(c.nome)}" ${lazy ? 'loading="lazy"' : ''} crossorigin="anonymous" data-pessoa="${esc(iniciais(c.nome))}">` : `<span class="sem">${esc(iniciais(c.nome))}</span>`;
+  function naoEhRetrato(img) {
+    try {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d'); x.drawImage(img, 0, 0, 48, 48);
+      const d = x.getImageData(0, 0, 48, 48).data; let tr = 0, cinza = 0, xadrez = 0; const n = d.length / 4;
+      for (let i = 0; i < d.length; i += 4) { const mx = Math.max(d[i], d[i + 1], d[i + 2]), mn = Math.min(d[i], d[i + 1], d[i + 2]); if (d[i + 3] < 200) tr++; if (mx - mn < 12) cinza++; if (mx - mn < 6 && (Math.abs(d[i] - 204) < 12 || d[i] > 240 || Math.abs(d[i] - 153) < 12)) xadrez++; }
+      return tr / n > 0.2 || (cinza / n > 0.8 && xadrez / n > 0.3);
+    } catch (e) { return false; }
+  }
+  function conferirFotos(raiz) {
+    $$('img[data-pessoa]', raiz || document).forEach((img) => {
+      const troca = () => { if (!img.isConnected) return; const s = document.createElement('span'); s.className = (img.className ? img.className + ' ' : '') + 'sem'; s.textContent = img.dataset.pessoa; img.replaceWith(s); };
+      const ver = () => { if (naoEhRetrato(img)) troca(); };
+      img.addEventListener('error', troca, { once: true });
+      if (img.complete && img.naturalWidth) ver(); else img.addEventListener('load', ver, { once: true });
+    });
+  }
   function autorDe(p) {
     const a = p.autor || {};
     const c = a.slug && acharCorretor(a.slug);
@@ -196,9 +219,23 @@
   /* ---------- formulários ---------- */
   const opts = (arr, ph) => `<option value="">${ph || 'Selecione'}</option>` + arr.map((o) => `<option>${esc(o)}</option>`).join('');
   // faixas de valor compatíveis com o preço do empreendimento (imóveis do painel)
+  // data de entrega num formato único: "Junho de 2027"; aceita "junho/2027", "06/2027", "Dezembro de 2027"
+  const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  function entregaFmt(v) {
+    const t = String(v || '').trim(); if (!t) return '';
+    const n = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); const ano = (n.match(/(19|20)\d{2}/) || [])[0];
+    let mes = MESES.findIndex((m) => n.includes(m.normalize('NFD').replace(/[\u0300-\u036f]/g, '').slice(0, 3)));
+    if (mes < 0) { const mm = n.match(/^(\d{1,2})\s*[\/.-]\s*(19|20)\d{2}/); if (mm && +mm[1] >= 1 && +mm[1] <= 12) mes = +mm[1] - 1; }
+    if (ano && mes >= 0) return MESES[mes][0].toUpperCase() + MESES[mes].slice(1) + ' de ' + ano;
+    return t[0].toUpperCase() + t.slice(1);
+  }
+  const rotEntrega = (e) => (e.estagio === 'Pronto' ? 'Entregue em' : 'Entrega prevista');
   function faixasPara(p) {
-    p = Number(p) || 0; if (p <= 5e6) return FAIXAS;
-    const L = p <= 10e6 ? ['Até R$ 3 milhões', 'Até R$ 5 milhões', 'De R$ 5 a 10 milhões', 'Acima de R$ 10 milhões'] : ['Até R$ 5 milhões', 'De R$ 5 a 10 milhões', 'De R$ 10 a 20 milhões', 'Acima de R$ 20 milhões'];
+    p = Number(p) || 0; if (!p) return FAIXAS;
+    const L = p < 1.5e6 ? ['Até R$ 1 milhão', 'De R$ 1 a 3 milhões', 'De R$ 3 a 5 milhões', 'Acima de R$ 5 milhões']
+      : p <= 5e6 ? ['De R$ 1 a 3 milhões', 'De R$ 3 a 5 milhões', 'De R$ 5 a 10 milhões', 'Acima de R$ 10 milhões']
+      : p <= 10e6 ? ['De R$ 3 a 5 milhões', 'De R$ 5 a 10 milhões', 'De R$ 10 a 20 milhões', 'Acima de R$ 20 milhões']
+      : ['De R$ 5 a 10 milhões', 'De R$ 10 a 20 milhões', 'De R$ 20 a 30 milhões', 'Acima de R$ 30 milhões'];
     return L.concat('Prefiro conversar antes');
   }
   function camposForm(tipo, faixas) {
@@ -329,7 +366,7 @@
     ${heroSuper(V.sup)}
     <section class="busca"><div class="wrap"><form class="busca-box busca-3" id="buscaHome">
       <label class="campo-b"><span>Tipo</span><select name="tipo"><option value="">Todos</option>${TIPOS.map((t) => `<option>${t}</option>`).join('')}</select></label>
-      <label class="campo-b"><span>Cidade</span><select name="cidade"><option value="">Todas</option>${CIDADES_BUSCA.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
+      <label class="campo-b"><span>Cidade</span><select name="cidade"><option value="">Todas</option>${cidadesBusca().map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
       <label class="campo-b"><span>Fase</span><select name="estagio"><option value="">Todas</option>${FASES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>
       <button class="btn btn-escuro" type="submit">Buscar ${I.seta}</button></form></div></section>
 
@@ -371,21 +408,21 @@ ${secConstrutorasHome()}
       return `<div class="enc-pn ${i ? '' : 'on'}" data-pn="${i}" role="tabpanel"><div class="enc-ft"><img src="${img[c]}" alt="" loading="lazy"><b>${n}</b></div>
         <div class="enc-tx"><h3>Apartamentos ${c === 'Itajaí' ? 'na Praia Brava e em Itajaí' : 'em ' + n}</h3>
           <ul>${Object.entries(bairros).map(([b, q]) => `<li><a href="/na-planta?cidade=${encodeURIComponent(c)}&q=${encodeURIComponent(b === 'Outros bairros' ? '' : b)}">${esc(b)} <small>${q}</small></a></li>`).join('') || '<li class="vz">Novas oportunidades em breve. Fale com a assessoria.</li>'}</ul>
-          <div class="enc-bt"><a class="btn btn-escuro" href="/na-planta?cidade=${encodeURIComponent(c)}">Na planta · ${pl}</a><a class="btn btn-borda" href="/pronto-para-morar?cidade=${encodeURIComponent(c)}">Prontos para morar · ${pr}</a></div></div></div>`;
+          <div class="enc-bt"><a class="btn btn-escuro" href="/na-planta?cidade=${encodeURIComponent(c)}">Lançamentos · ${pl}</a><a class="btn btn-borda" href="/pronto-para-morar?cidade=${encodeURIComponent(c)}">Prontos para morar · ${pr}</a></div></div></div>`;
     };
     return `<section class="sec encontre"><div class="wrap">
       <div data-r class="enc-cab"><span class="kick">Por cidade e bairro</span><h2 class="h2">Encontre o seu <em>apartamento ideal</em></h2></div>
-      <div class="enc-tabs" role="tablist" data-r>${CIDADES_MENU.map(([c, n], i) => `<button role="tab" class="${i ? '' : 'on'}" data-enc="${i}">${n}</button>`).join('')}</div>
-      <div class="enc-box" data-r>${CIDADES_MENU.map(([c, n], i) => painel(c, n, i)).join('')}</div></div></section>`;
+      <div class="enc-tabs" role="tablist" data-r>${cidadesMenu().map(([c, n], i) => `<button role="tab" class="${i ? '' : 'on'}" data-enc="${i}">${n}</button>`).join('')}</div>
+      <div class="enc-box" data-r>${cidadesMenu().map(([c, n], i) => painel(c, n, i)).join('')}</div></div></section>`;
   }
   function ligarEncontre() { $$('[data-enc]').forEach((b) => b.addEventListener('click', () => { $$('[data-enc]').forEach((x) => x.classList.toggle('on', x === b)); $$('[data-pn]').forEach((p) => p.classList.toggle('on', p.dataset.pn === b.dataset.enc)); })); }
   function menusCidade() {
     const E = emps();
-    const lista = (modo) => CIDADES_MENU.map(([c, n]) => { const q = E.filter((e) => e.cidade === c && (modo === 'pronto' ? e.estagio === 'Pronto' : e.estagio !== 'Pronto')).length;
-      return `<a href="${modo === 'pronto' ? '/pronto-para-morar' : '/na-planta'}?cidade=${encodeURIComponent(c)}">${modo === 'pronto' ? 'Prontos em ' : 'Na planta em '}${n}<small>${q ? q + (q === 1 ? ' opção' : ' opções') : 'Consulte a assessoria'}</small></a>`; }).join('');
+    const lista = (modo) => cidadesMenu().map(([c, n]) => { const q = E.filter((e) => e.cidade === c && (modo === 'pronto' ? e.estagio === 'Pronto' : e.estagio !== 'Pronto')).length;
+      return `<a href="${modo === 'pronto' ? '/pronto-para-morar' : '/na-planta'}?cidade=${encodeURIComponent(c)}">${modo === 'pronto' ? 'Prontos em ' : 'Lançamentos em '}${n}<small>${q ? q + (q === 1 ? ' opção' : ' opções') : 'Consulte a assessoria'}</small></a>`; }).join('');
     if (!$('#ddPronto')) return;
     $('#ddPronto').innerHTML = lista('pronto') + `<a class="todos" href="/pronto-para-morar">Ver todos os prontos ${I.seta}</a>`;
-    $('#ddPlanta').innerHTML = lista('planta') + `<a class="todos" href="/na-planta">Ver todos na planta ${I.seta}</a>`;
+    $('#ddPlanta').innerHTML = lista('planta') + `<a class="todos" href="/na-planta">Ver todos os lançamentos ${I.seta}</a>`;
   }
   /* ---------- página premium dos imóveis cadastrados no painel ---------- */
   const LAZER_RE = /piscina|academia|fitness|sal[aã]o|gourmet|churrasq|playground|brinquedo|jogos|spa|sauna|quadra|cinema|rooftop|pet|coworking|bicicl|beach|deck|solarium|solário|lounge|hidro|jacuzzi|ofur[oô]|kids|teen|festa|esport|squash|t[eê]nis|pilates|yoga|massagem|sky|bar\b|adega|jardim|horta|trilha/i;
@@ -399,7 +436,7 @@ ${secConstrutorasHome()}
   function cadSelos(m, e) {
     const s = [m.selo1, m.selo2, m.selo3].map((x) => String(x || '').trim()).filter(Boolean).slice(0, 3);
     if (s.length) return s;
-    return [e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio, m.construtora && 'por ' + m.construtora, m.entrega && 'Entrega ' + m.entrega].filter(Boolean).slice(0, 3);
+    return [e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio, m.construtora && 'por ' + m.construtora, m.entrega && (e.estagio === 'Pronto' ? 'Entregue em ' : 'Entrega ') + entregaFmt(m.entrega)].filter(Boolean).slice(0, 3);
   }
   const primeiraFrase = (t) => (String(t || '').replace(/\s+/g, ' ').match(/^.{20,220}?[.!?](\s|$)/) || [String(t || '').slice(0, 180)])[0].trim();
   function pgCad(e) {
@@ -414,7 +451,7 @@ ${secConstrutorasHome()}
     const selos = cadSelos(m, e);
     const { dif, lazer } = cadDetalhes(m);
     const local = semRepetir([m.endereco, m.bairro, m.cidade]);
-    const ficha = [['Endereço', m.endereco], ['Bairro', m.bairro && !norm(m.endereco).includes(norm(m.bairro)) ? m.bairro : (m.endereco ? '' : m.bairro)], ['Cidade', m.cidade], ['Fase', e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio], ['Tipo', m.tipo], ['Construtora', [m.construtora, m.construtora2].filter(Boolean).join(' e ')], ['Entrega', m.entrega],
+    const ficha = [['Endereço', m.endereco], ['Bairro', m.bairro && !norm(m.endereco).includes(norm(m.bairro)) ? m.bairro : (m.endereco ? '' : m.bairro)], ['Cidade', m.cidade], ['Fase', e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio], ['Tipo', m.tipo], ['Construtora', [m.construtora, m.construtora2].filter(Boolean).join(' e ')], [rotEntrega(e), entregaFmt(m.entrega)],
       ...(ag ? [['Área privativa', ag.area && ag.area + ' m²'], ['Dormitórios', ag.quartos], ['Suítes', ag.suites], ['Vagas', ag.vagas], [ag.disponiveis === 1 ? 'Opção disponível' : 'Opções disponíveis', ag.disponiveis || '']]
         : [['Área privativa', m.area && numFmt(m.area) + ' m²'], ['Área total', m.areaTotal && numFmt(m.areaTotal) + ' m²'], ['Dormitórios', m.quartos], ['Suítes', m.suites], ['Banheiros', m.banheiros], ['Vagas', m.vagas], ['Andar', m.andar], ['Posição solar', m.posicaoSolar]]),
       ['Código', m.codigo]].filter(([, v]) => v);
@@ -426,7 +463,7 @@ ${secConstrutorasHome()}
     const btnMat = (cls) => material ? `<a class="${cls}" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : '';
     return `
     <section class="det-hero cad-hero"><img src="${esc(F[0])}" alt="${esc(m.titulo)}"><div class="wrap">
-      <nav class="migalha"><a href="/">Início</a> / <a href="${e.estagio === 'Pronto' ? '/pronto-para-morar' : '/na-planta'}">${e.estagio === 'Pronto' ? 'Pronto para morar' : 'Na planta'}</a> / <span>${esc(m.codigo)}</span></nav>
+      <nav class="migalha"><a href="/">Início</a> / <a href="${e.estagio === 'Pronto' ? '/pronto-para-morar' : '/na-planta'}">${e.estagio === 'Pronto' ? 'Pronto para morar' : 'Lançamentos'}</a> / <span>${esc(m.codigo)}</span></nav>
       ${selos.length ? `<div class="chips-h">${selos.map((s) => { const c = m.construtora && s === 'por ' + m.construtora && acharConstrutora(m.construtora); return c ? `<a href="/construtora/${esc(slugCon(c))}">${esc(s)}</a>` : `<span>${esc(s)}</span>`; }).join('')}</div>` : ''}
       <h1>${esc(m.titulo)}</h1>${chamada ? `<p class="res">${esc(chamada)}</p>` : ''}
       <p class="cad-hero-loc">${esc(semRepetir([m.bairro, m.cidade]))}${m.bairro || m.cidade ? ' · ' : ''}Cód. ${esc(m.codigo)}</p>
@@ -563,15 +600,17 @@ ${secConstrutorasHome()}
   const barra = document.createElement('i'); barra.className = 'progresso'; document.body.appendChild(barra);
   addEventListener('scroll', () => { const h = document.documentElement.scrollHeight - innerHeight; barra.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`; }, { passive: true });
 
+  // fases oferecidas no filtro: só as que existem nos imóveis publicados (em Lançamentos fica de fora o Pronto)
+  const fasesDe = (modo) => FASES.filter(([t]) => (modo !== 'planta' || t !== 'Pronto') && emps().some((e) => e.estagio === t));
   function pgLista(params, cab, modo) {
-    cab = cab || ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras na Praia Brava, em Balneário Camboriú, Itapema, Porto Belo e Tijucas: apartamentos, casas e lotes de alto padrão no litoral catarinense.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Empreendimentos'];
+    cab = cab || ['Empreendimentos', 'Lançamentos e imóveis prontos para morar na Praia Brava, em Balneário Camboriú, Itapema, Porto Belo e Itajaí: o portfólio completo da Rei dos Imóveis no litoral catarinense.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Empreendimentos'];
     return cabecalho(cab[0], cab[1], cab[2], cab[3]) +
     `<section class="sec compacta"><div class="wrap">
       <div class="filtros">
         <input class="busca-txt" id="fQ" placeholder="Buscar por nome ou bairro" value="${esc(params.get('q') || '')}">
-        <select class="sel-f" id="fCidade"><option value="">Todas as cidades</option>${CIDADES_BUSCA.concat(params.get('cidade') && !CIDADES_BUSCA.some(([v]) => v === params.get('cidade')) ? [[params.get('cidade'), params.get('cidade')]] : []).map(([c, n]) => `<option value="${esc(c)}" ${params.get('cidade') === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <select class="sel-f" id="fCidade"><option value="">Todas as cidades</option>${cidadesBusca().concat(params.get('cidade') && !cidadesBusca().some(([v]) => v === params.get('cidade')) ? [[params.get('cidade'), params.get('cidade')]] : []).map(([c, n]) => `<option value="${esc(c)}" ${params.get('cidade') === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
         <select class="sel-f" id="fTipo"><option value="">Todos os tipos</option>${TIPOS.map((t) => `<option ${params.get('tipo') === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        <select class="sel-f" id="fEst" ${modo === 'pronto' ? 'hidden' : ''}><option value="">${modo === 'planta' ? 'Todas as fases da obra' : 'Todas as fases'}</option>${FASES.filter(([t]) => modo !== 'planta' || t !== 'Pronto').map(([t, n]) => `<option value="${t}" ${params.get('estagio') === t ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select class="sel-f" id="fEst" ${modo === 'pronto' || fasesDe(modo).length < 2 ? 'hidden' : ''}><option value="">${modo === 'planta' ? 'Todos os lançamentos' : 'Todas as fases'}</option>${fasesDe(modo).map(([t, n]) => `<option value="${t}" ${params.get('estagio') === t ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <button class="chip" id="fLimpar">Limpar</button>
       </div>
       <div class="contagem" id="fCont"></div><div class="grade" id="fGrade"></div>
@@ -939,7 +978,7 @@ ${secConstrutorasHome()}
       </div>
       <span class="kick" style="margin-top:80px" data-r>Nossos princípios</span>
       <ol class="princ">${princ.map(([t, d], i) => `<li data-r><i>0${i + 1}</i><b>${t}</b><span>${d}</span></li>`).join('')}</ol>
-    </div></section>` + secOndeAtuamos() + secEquipe() + blocoAtendimento();
+    </div></section>` + secOndeAtuamos() + secEquipe() + secContatoSobre() + blocoAtendimento();
   }
   function pgMateriais() {
     const M = Rei.db.materiais.filter((m) => m.ativo !== false);
@@ -1034,7 +1073,7 @@ ${secConstrutorasHome()}
     return `<section class="corretor-pg"><div class="wrap">
       <nav class="migalha"><a href="/">Início</a> / <a href="/sobre-nos">Sobre nós</a> / <span>${esc(c.nome)}</span></nav>
       <div class="corr-grid">
-        <div class="corr-ft" data-r>${c.foto ? `<img src="${esc(c.foto)}" alt="${esc(c.nome)}">` : `<span class="sem">${esc(iniciais(c.nome))}</span>`}</div>
+        <div class="corr-ft" data-r>${fotoPessoa(c)}</div>
         <div data-r><span class="kick">${esc(c.cargo || 'Corretor associado')}</span><h1 class="h2">${esc(c.nome)}</h1>
           ${c.creci ? `<p class="creci">CRECI ${esc(c.creci)}</p>` : ''}
           ${bio.map((t) => `<p class="bio">${esc(t)}</p>`).join('')}
@@ -1043,11 +1082,15 @@ ${secConstrutorasHome()}
       </div></div></section>
       ${arts.length ? `<section class="sec" style="padding-top:0"><div class="wrap"><span class="kick">Artigos de ${esc(c.nome.split(' ')[0])}</span><div class="grade" style="margin-top:30px">${arts.slice(0, 6).map(cardPost).join('')}</div></div></section>` : ''}` + blocoAtendimento();
   }
+  function secContatoSobre() {
+    return `<section class="sec contato-sobre"><div class="wrap"><div data-r><span class="kick">Contato</span><h2 class="h2">Fale com a <em>Rei dos Imóveis</em></h2></div>
+      <div data-r>${contatoHtml('contato-of grande')}<p class="empresa-s">REI DOS IMOVEIS GESTAO DE VENDAS LTDA · CNPJ 41.815.607/0001-07 · CRECI PJ 7475</p></div></div></section>`;
+  }
   function secEquipe() {
     const C = corretores(); if (!C.length) return '';
     return `<section class="sec cream" style="background:var(--cream)"><div class="wrap">
       <div data-r><span class="kick">Nossa equipe</span><h2 class="h2">Quem vai <em>cuidar de você</em></h2></div>
-      <div class="equipe-g">${C.map((c) => `<a class="corr-card" href="/corretor/${esc(c.slug)}" data-r><div class="ft">${c.foto ? `<img src="${esc(c.foto)}" alt="${esc(c.nome)}" loading="lazy">` : `<span class="sem">${esc(iniciais(c.nome))}</span>`}</div><b>${esc(c.nome)}</b><small>${esc(c.cargo || 'Corretor associado')}${c.creci ? ' · CRECI ' + esc(c.creci) : ''}</small></a>`).join('')}</div>
+      <div class="equipe-g">${C.map((c) => `<a class="corr-card" href="/corretor/${esc(c.slug)}" data-r><div class="ft">${fotoPessoa(c, 'lazy')}</div><b>${esc(c.nome)}</b><small>${esc(c.cargo || 'Corretor associado')}${c.creci ? ' · CRECI ' + esc(c.creci) : ''}</small></a>`).join('')}</div>
     </div></section>`;
   }
   function pgFavoritos() {
@@ -1070,15 +1113,25 @@ ${secConstrutorasHome()}
     return cabecalho(T[0], '', null, 'Rei dos Imóveis') + `<section class="sec compacta"><div class="wrap legal" style="max-width:820px">${T[1]}</div></section>`;
   }
 
+  /* ---------- contato oficial (rodapé e Sobre) ---------- */
+  function contatoOficial() {
+    const c = cfg() || {};
+    const tel = c.telefone || '(47) 99639-2360', email = c.email || 'contato@reidosimoveis.com.br';
+    return { tel, telHref: 'https://wa.me/' + (('55' + tel.replace(/\D/g, '')).replace(/^5555/, '55')), email, endereco: c.endereco || '' };
+  }
+  function contatoHtml(cls) {
+    const k = contatoOficial();
+    return `<address class="${cls || 'contato-of'}">${k.endereco ? `<span>${esc(k.endereco)}</span>` : ''}<a href="${esc(k.telHref)}" target="_blank" rel="noopener">WhatsApp ${esc(k.tel)}</a><a href="mailto:${esc(k.email)}">${esc(k.email)}</a></address>`;
+  }
   /* ---------- rodapé ---------- */
   function rodape() {
     const c = cfg();
     $('#rodape').innerHTML = `<div class="wrap"><div class="cols">
       <div><a href="/" class="marca"><img src="logo-claro.png" alt="Rei dos Imóveis"></a><p style="margin-top:18px;max-width:340px">Cada escolha começa com seus objetivos.<br>Nós ajudamos você a encontrar o caminho.</p>
-        <p class="empresa">REI DOS IMOVEIS GESTAO DE VENDAS LTDA<br>CNPJ 41.815.607/0001-07 · CRECI PJ 7475</p>
+        ${contatoHtml('contato-of')}<p class="empresa">REI DOS IMOVEIS GESTAO DE VENDAS LTDA<br>CNPJ 41.815.607/0001-07 · CRECI PJ 7475</p>
         <div class="redes"><a href="${esc(c.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="${esc(c.youtube)}" target="_blank" rel="noopener" aria-label="YouTube">${I.yt}</a><a href="${esc(c.linkedin || 'https://www.linkedin.com/company/reidosim%C3%B3veis/home/')}" target="_blank" rel="noopener" aria-label="LinkedIn">${I.li}</a></div></div>
       <div><h4>Navegue</h4><a href="/empreendimentos">Portfólio</a><a href="/pronto-para-morar">Prontos</a><a href="/na-planta">Lançamentos</a><a href="/construtoras">Construtoras</a><a href="/bairros-planejados">Bairros planejados</a><a href="/blog">Blog</a><a href="/materiais">Materiais</a><a href="/sobre-nos">Sobre nós</a><a href="/favoritos">Favoritos</a><a href="/atendimento">Atendimento</a></div>
-      <div><h4>Links úteis</h4><a href="/materiais/masterplan-de-porto-belo">Masterplan de Porto Belo</a><a href="/materiais/projeto-itajai-2040">Projeto Itajaí 2040</a>${c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : ''}</div>
+      <div><h4>Links úteis</h4><a href="/materiais/masterplan-de-porto-belo">Masterplan de Porto Belo</a><a href="/materiais/projeto-itajai-2040">Projeto Itajaí 2040</a></div>
       <div><h4>Newsletter</h4><p>Receba informações exclusivas e os pré-lançamentos antes de todo mundo.</p>
         <form class="news js-news" novalidate><input name="nome" placeholder="Seu nome" aria-label="Seu nome"><input name="email" type="email" placeholder="Seu e-mail" aria-label="Seu e-mail"><button class="btn btn-ouro" type="submit">Assinar</button></form></div>
     </div><div class="base"><span>© ${new Date().getFullYear()} Rei dos Imóveis · Litoral SC</span><nav><a href="admin.html">Área do corretor</a><a href="/privacidade">Privacidade</a><a href="/termos">Termos de uso</a><a href="/cookies">Cookies</a></nav></div></div>`;
@@ -1119,7 +1172,7 @@ ${secConstrutorasHome()}
     if (!parts.length) { html = pgHome(); depois = ligarHome; nav = 'inicio'; }
     else if (parts[0] === 'empreendimentos' && !parts[1]) { html = pgLista(params); depois = ligarLista; nav = 'portfolio'; }
     else if (parts[0] === 'bairros-planejados') { html = pgBairros(); nav = 'bairros'; }
-    else if (parts[0] === 'na-planta') { html = pgLista(params, ['Apartamentos na planta', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
+    else if (parts[0] === 'na-planta') { html = pgLista(params, ['Lançamentos', 'Empreendimentos na planta e em obras no litoral catarinense: escolha a unidade antes da entrega.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Na planta'], 'planta'); depois = () => ligarLista('planta'); nav = 'planta'; }
     else if (parts[0] === 'pronto-para-morar') { html = pgLista(params, ['Pronto para morar', 'Imóveis entregues para você visitar, mudar logo ou alugar, no litoral catarinense.', 'img/midia_mw6xu2hh-524798b2017bd5d8.webp', 'Imóveis prontos'], 'pronto'); depois = () => ligarLista('pronto'); nav = 'pronto'; }
     else if ((parts[0] === 'imovel' || parts[0] === 'empreendimentos') && parts[1]) { const e = achar(parts[1]); if (e && parts[0] !== 'imovel') { ir(rotaDe(e) + location.search, true); return; } if (e) { html = pgCad(e); depois = () => ligarCad(e); } else if (ANTIGOS[parts[1].toLowerCase()]) { ir('/' + ANTIGOS[parts[1].toLowerCase()], true); return; } }
     else if (parts[0] === 'bairro' && parts[1] && parts[2]) { const b = acharBairro(parts[1]); const p = b && acharProduto(b, parts[2]); if (p) { html = pgBairroProduto(b, p); depois = () => ligarBairroProduto(b, p); nav = 'bairros'; } else { ir(b ? '/bairro/' + slugBairro(b) : '/bairros-planejados', true); return; } }
@@ -1145,7 +1198,7 @@ ${secConstrutorasHome()}
     $$('#nav [data-nav]').forEach((a) => a.classList.toggle('ativo', a.dataset.nav === nav)); $$('.gav-nav a').forEach((a) => a.classList.toggle('ativo', (a.getAttribute('href') || '') === '/' + parts.join('/'))); $$('.js-wa').forEach((a) => (a.href = waLink())); menusCidade();
     $('#gaveta').classList.remove('aberta');
     window.scrollTo(0, 0); topo();
-    if (depois) depois(); ligarFavs(APP); ligarForms(APP); revelar();
+    if (depois) depois(); ligarFavs(APP); ligarForms(APP); revelar(); conferirFotos(APP);
     const t = $('h1', APP); document.title = (parts.length && t ? t.textContent + ' | ' : '') + 'Rei dos Imóveis | Litoral SC';
     tentar(() => atualizarMeta(path, params, naoAchou));
   }

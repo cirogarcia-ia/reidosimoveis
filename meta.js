@@ -27,8 +27,8 @@
   const publicados = (l) => (l || []).filter((m) => m && !m.excluido && (m.estado || 'publicado') === 'publicado');
   const acharImovel = (l, s) => { s = String(s || '').toLowerCase(); const P = publicados(l); return P.find((m) => slugify(m.titulo) === s) || P.find((m) => slugify(m.codigo) === s) || P.find((m) => 'i-' + m.id === s) || null; };
   const LISTAS = {
-    empreendimentos: ['Empreendimentos no litoral de SC', 'Portfólio da Rei dos Imóveis: apartamentos na planta e prontos em Balneário Camboriú, Praia Brava, Itapema e Porto Belo.', 'Empreendimentos em '],
-    'na-planta': ['Apartamentos na planta no litoral de SC', 'Pré-lançamentos, lançamentos e obras no litoral catarinense: escolha a unidade antes de todo mundo, com a Rei dos Imóveis.', 'Apartamentos na planta em '],
+    empreendimentos: ['Empreendimentos no litoral de SC', 'Portfólio da Rei dos Imóveis: lançamentos e imóveis prontos em Balneário Camboriú, Praia Brava, Itapema, Porto Belo e Itajaí.', 'Empreendimentos em '],
+    'na-planta': ['Lançamentos e apartamentos na planta no litoral de SC', 'Empreendimentos na planta e em obras no litoral catarinense: escolha a unidade antes da entrega, com a Rei dos Imóveis.', 'Lançamentos na planta em '],
     'pronto-para-morar': ['Imóveis prontos para morar no litoral de SC', 'Imóveis entregues para você visitar, mudar logo ou alugar no litoral catarinense, com atendimento da Rei dos Imóveis.', 'Imóveis prontos para morar em '],
   };
   const FIXAS = {
