@@ -24,9 +24,8 @@
 <link rel="canonical" href="https://www.reidosimoveis.com.br/">
 <!--/og-->
 <link rel="icon" href="coroa.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://mzarwcifuukixhxztaoo.supabase.co" crossorigin><link rel="preconnect" href="https://mzarwcifuukixhxztaoo.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap"><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light;
   --ink:#14120f;--ink2:#1d1a15;--ink3:#2a261f;--azul:#0d2030;--azul2:#13293d;--azul3:#1b3650;--gold:#BB9B63;--gold2:#d6be8e;--gold3:#8f7444;--cinza:#525252;
@@ -696,6 +695,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-hei
 .cad-corr b{display:block;font-family:var(--serif);font-weight:500;font-size:20px;margin-top:2px}
 .cad-corr em{display:block;font-style:normal;font-size:13px;color:var(--muted)}
 .cad-corr:hover{border-color:var(--gold2)}
+main#app{min-height:100vh;min-height:100svh}
 .rodape .contato-of{font-style:normal;display:flex;flex-direction:column;gap:4px;margin-top:18px;font-size:14px;line-height:1.5}
 .rodape .contato-of a,.rodape .contato-of span{color:rgba(255,255,255,.85)}
 .rodape .contato-of a:hover{color:#fff}
@@ -986,7 +986,7 @@ h1,h2,h3{letter-spacing:.01em}
 </head>
 <body>
 <header class="topo" id="topo"><div class="wrap">
-  <a href="/" class="marca marca-dupla" aria-label="Rei dos Imóveis, início"><img src="logo-rdi.png" alt="RDI" width="680" height="297"><i aria-hidden="true"></i><img class="marca-of" src="logo-cor.png" alt="Rei dos Imóveis Imobiliária" width="1058" height="435"></a>
+  <a href="/" class="marca marca-dupla" aria-label="Rei dos Imóveis, início"><img src="logo-rdi.png" alt="RDI" width="680" height="297"><i aria-hidden="true"></i><img class="marca-of" src="logo-cor.png" alt="Rei dos Imóveis Imobiliária" width="520" height="214"></a>
   <nav class="nav nav-fino" id="nav" aria-label="Menu principal">
     <a href="/empreendimentos" class="nav-txt" data-nav="portfolio">Portfólio</a>
     <a href="/pronto-para-morar" class="nav-txt" data-nav="pronto">Prontos</a>
@@ -1013,7 +1013,6 @@ h1,h2,h3{letter-spacing:.01em}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="store-supabase.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="meta.js"></script>
 <script src="app.js"></script>
 </body>

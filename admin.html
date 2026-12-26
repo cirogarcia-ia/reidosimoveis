@@ -1261,6 +1261,13 @@ function config(){
   $('#salvar').onclick=()=>{Rei.setConfig({corretor:$('#c1').value.trim()||'Ciro',creci:$('#c2').value.trim(),telefone:$('#c3').value.trim(),email:$('#c4').value.trim(),endereco:$('#c7').value.trim(),instagram:$('#c5').value.trim(),youtube:$('#c6').value.trim()});toast('Configurações salvas')};
   $('#foto').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const k=Math.min(1,900/img.height);const cv=document.createElement('canvas');cv.width=img.width*k;cv.height=img.height*k;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);Rei.setConfig({foto:cv.toDataURL('image/webp',.85)});toast('Foto atualizada');app()};img.src=URL.createObjectURL(f)};
   const tf=$('#tiraFoto');if(tf)tf.onclick=()=>{Rei.setConfig({foto:''});app()};
+  /* cópias leves das fotos: deixam o site mais rápido no celular */
+  if(Rei.gerarLeves&&gestor()){const cx=document.createElement('div');cx.className='card';cx.style.marginTop='18px';
+    cx.innerHTML=`<h3>Fotos leves para o site</h3><p style="font-size:13.5px;color:var(--muted);margin:6px 0 12px">Cria uma cópia menor (até 960 px) de cada foto já enviada, para o site carregar mais rápido no celular. As fotos novas ganham a cópia sozinhas. Não altera nem apaga nenhuma foto. Fotos encontradas: <b>${Rei.fotosDoBanco().length}</b>.</p><button class="btn b-escuro" id="leves">Gerar cópias leves</button><p id="levesSt" style="font-size:13.5px;margin-top:10px"></p>`;
+    $('#main').appendChild(cx);
+    $('#leves').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='Gerando…';const st=$('#levesSt');
+      const r=await Rei.gerarLeves(p=>{st.textContent=`${p.i} de ${p.total} · ${p.feitas} criadas · ${p.jaTinha} já existiam${p.falhas?' · '+p.falhas+' com erro':''}`});
+      b.textContent='Concluído';st.textContent=`Pronto: ${r.feitas} cópias criadas, ${r.jaTinha} já existiam${r.falhas?', '+r.falhas+' com erro (tente de novo depois)':''}.`;toast('Cópias leves geradas',r.feitas+' novas')}}
   if($('#reset'))$('#reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){Rei.resetarDemo();toast('Dados de teste apagados');app()}else{b.dataset.c=1;b.textContent='Clique de novo para apagar tudo'}};
 }
 // notificações em tempo real (outra aba / site)

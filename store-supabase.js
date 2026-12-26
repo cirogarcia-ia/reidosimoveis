@@ -30,7 +30,42 @@
     const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg');
     const caminho = `${pasta}/${uid()}.${ext}`;
     ok(await sb.storage.from('fotos').upload(caminho, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false }));
+    try { await subirLeve(blob, caminho); } catch (e) {} // a cópia leve é um extra: se falhar, o site usa a original
     return sb.storage.from('fotos').getPublicUrl(caminho).data.publicUrl;
+  }
+  /* cópia leve (até 960 px, WebP) ao lado da original: <caminho>.m.webp. O site usa nos cartões, galerias e no celular */
+  const LEVE_MAX = 960;
+  async function blobLeve(blob) {
+    const bm = await createImageBitmap(blob); const k = Math.min(1, LEVE_MAX / bm.width);
+    const cv = document.createElement('canvas'); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    cv.getContext('2d').drawImage(bm, 0, 0, cv.width, cv.height); if (bm.close) bm.close();
+    return await new Promise((res) => cv.toBlob(res, 'image/webp', 0.72));
+  }
+  async function subirLeve(blob, caminho) {
+    const b = await blobLeve(blob); if (!b) return;
+    const r = await sb.storage.from('fotos').upload(caminho + '.m.webp', b, { contentType: 'image/webp', cacheControl: '31536000', upsert: false });
+    if (r.error && !/exists|Duplicate/i.test(r.error.message || '')) throw r.error;
+  }
+  /* gera as cópias leves das fotos que já estavam no site (só cria arquivos novos; não altera nem apaga nada) */
+  const RAIZ_FOTOS = C.url.replace(/\/$/, '') + '/storage/v1/object/public/fotos/';
+  function fotosDoBanco() {
+    const S = new Set();
+    const anda = (v) => { if (typeof v === 'string') { if (v.startsWith(RAIZ_FOTOS) && /\.(jpe?g|png|webp)$/i.test(v) && !/\.m\.webp$/i.test(v)) S.add(v); } else if (Array.isArray(v)) v.forEach(anda); else if (v && typeof v === 'object') Object.values(v).forEach(anda); };
+    ['imoveis', 'bairros', 'produtos', 'construtoras', 'equipe', 'posts', 'materiais', 'config', 'corretores'].forEach((k) => anda(DB[k]));
+    return [...S];
+  }
+  async function gerarLeves(aoAvancar) {
+    const L = fotosDoBanco(); let feitas = 0, jaTinha = 0, falhas = 0;
+    for (let i = 0; i < L.length; i++) {
+      const u = L[i];
+      try {
+        const h = await fetch(u + '.m.webp', { method: 'HEAD', cache: 'no-store' });
+        if (h.ok) jaTinha++;
+        else { const b = await (await fetch(u)).blob(); await subirLeve(b, decodeURIComponent(u.slice(RAIZ_FOTOS.length))); feitas++; }
+      } catch (e) { falhas++; }
+      if (aoAvancar) aoAvancar({ i: i + 1, total: L.length, feitas, jaTinha, falhas });
+    }
+    return { total: L.length, feitas, jaTinha, falhas };
   }
   async function subirCampos(obj, campos, pasta) { for (const k of campos) if (obj[k]) obj[k] = await subir(obj[k], pasta); }
 
@@ -99,7 +134,7 @@
     modo: 'supabase', carregado: false, pronto,
     get db() { return DB; },
     aoMudar(f) { ouvintes.push(f); },
-    salvar() {}, uid,
+    salvar() {}, uid, gerarLeves, fotosDoBanco,
     sessao: () => !!usuario,
     usuario: () => (usuario ? usuario.email : ''),
     papel: () => meuPapel || 'corretor',

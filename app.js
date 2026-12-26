@@ -286,6 +286,27 @@
     ligarForms(m, extra); setTimeout(() => $('input', m)?.focus(), 200);
   }
 
+  /* ---------- fotos leves ----------
+     Cada foto enviada ao painel ganha uma cópia de até 960 px (".m.webp") ao lado da original.
+     Miniaturas, cartões e galerias usam a cópia; a abertura da home usa a cópia só no celular.
+     Se a cópia não existir, o navegador volta para a original sozinho (ver o ouvinte de erro abaixo). */
+  const FOTO_RE = /(https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/fotos\/[^"'\s]+?\.(?:jpe?g|png|webp))(?=")/i;
+  const leve = (u) => u + '.m.webp';
+  function fotosLeves(html) {
+    return String(html).replace(/<img\b[^>]*>/gi, (tag) => {
+      const m = tag.match(new RegExp('src="' + FOTO_RE.source, 'i')); if (!m || /\.m\.webp"/.test(tag) || /data-orig=/.test(tag)) return tag;
+      const u = m[1];
+      if (/class="sd-img"/.test(tag)) return `<picture><source media="(max-width: 700px)" srcset="${leve(u)}">${tag}</picture>`;
+      if (/loading="lazy"/.test(tag)) return tag.replace('src="' + u + '"', `src="${leve(u)}" data-orig="${u}"`);
+      return tag;
+    });
+  }
+  document.addEventListener('error', (ev) => {
+    const t = ev.target; if (!t || t.tagName !== 'IMG') return;
+    if (t.dataset.orig) { const o = t.dataset.orig; delete t.dataset.orig; t.src = o; return; }
+    const pic = t.parentElement && t.parentElement.tagName === 'PICTURE' ? t.parentElement : null;
+    if (pic && pic.querySelector('source')) { pic.querySelectorAll('source').forEach((x) => x.remove()); const o = t.getAttribute('src'); t.src = ''; t.src = o; }
+  }, true);
   /* ---------- lightbox ---------- */
   function lightbox(fotos, i) {
     const lb = document.createElement('div'); lb.className = 'lb';
@@ -302,7 +323,8 @@
   }
 
   /* ---------- peças ---------- */
-  function cardEmp(e) {
+  function cardEmp(e) { return fotosLeves(cardEmp_(e)); }
+  function cardEmp_(e) {
     const on = favs().includes(e.slug);
     return `<a class="card-e" href="${rotaDe(e)}" data-slug="${esc(e.slug)}" data-r>
       <div class="ft"><img src="${esc(e.capa)}" alt="${esc(e.nome)}" loading="lazy"><span class="selo fase ${e.estagio === 'Pronto' ? 'ouro' : ''}">${esc(e.estagio === 'Pronto' ? 'Pronto para morar' : e.estagio)}</span>
@@ -685,8 +707,18 @@ ${secConstrutorasHome()}
       ${pts.length ? '<p style="font-size:12.5px;color:var(--muted2);margin-top:12px">Distâncias aproximadas, em linha reta.</p>' : ''}</div></div></div></section>`;
   }
   let mapaAtual = null;
+  // a biblioteca do mapa só é baixada nas páginas que têm mapa
+  let mapaLib = null;
+  function carregarMapa() {
+    if (window.L) return Promise.resolve();
+    return mapaLib || (mapaLib = new Promise((ok, falha) => {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
+      const js = document.createElement('script'); js.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'; js.onload = ok; js.onerror = falha; document.head.appendChild(js);
+    }));
+  }
   function ligarMapa(e) {
-    const el = $('#mapa'); if (!el || !window.L) return;
+    const el = $('#mapa'); if (!el) return;
+    if (!window.L) { carregarMapa().then(() => { if (el.isConnected && window.L) ligarMapa(e); }).catch(() => {}); return; }
     const pts = (e.entorno || []).map((p, i) => Object.assign({ n: i + 1 }, p, { n: p.n || i + 1 })).filter((p) => p.lat != null && p.lng != null && !isNaN(+p.lat) && !isNaN(+p.lng)); const centro = e.geo || (pts[0] ? [+pts[0].lat, +pts[0].lng] : null); if (!centro) return;
     mapaAtual = L.map(el, { scrollWheelZoom: false, attributionControl: true }).setView(centro, 14);
     const camada = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap', maxZoom: 19 }).addTo(mapaAtual);
@@ -765,7 +797,8 @@ ${secConstrutorasHome()}
     const L = doBairro(b);
     return `<a class="bp" href="/bairro/${esc(slugBairro(b))}" data-r>${(b.capa || (L[0] && L[0].capa)) ? `<img class="bg" src="${esc(b.capa || L[0].capa)}" alt="" loading="lazy">` : ''}${b.logo ? `<img class="lg" src="${esc(b.logo)}" alt="${esc(b.nome)}">` : ''}<h3>${esc(b.nome)}</h3><p>${esc(b.resumo || b.frase || '')}</p>${L.length ? `<p class="bp-n">${L.length} ${L.length === 1 ? 'empreendimento' : 'empreendimentos'} com a Rei</p>` : ''}<span class="link-seta" style="color:var(--gold2)">Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</span></a>`;
   }
-  function cardBairroBusca(b) {
+  function cardBairroBusca(b) { return fotosLeves(cardBairroBusca_(b)); }
+  function cardBairroBusca_(b) {
     const n = doBairro(b).length;
     return `<a class="card-e card-bairro" data-r href="/bairro/${esc(slugBairro(b))}"><div class="ft">${b.capa ? `<img src="${esc(b.capa)}" alt="${esc(b.nome)}" loading="lazy" decoding="async">` : `<span class="ft-vazia">${esc(b.nome)}</span>`}<span class="selo">Bairro planejado</span></div>
       <div class="tx"><span class="loc">${esc(b.cidade || '')}</span><h3>${esc(b.nome)}</h3><p>${esc(b.resumo || b.frase || '')}</p><div class="rod"><span>${n ? n + (n === 1 ? ' empreendimento' : ' empreendimentos') : ''}</span><b>Conhecer ${I.seta.replace('<svg', '<svg width="16" height="16"')}</b></div></div></a>`;
@@ -892,7 +925,8 @@ ${secConstrutorasHome()}
   const paragrafos = (t) => String(t || '').split(/\n+/).map((x) => x.trim()).filter(Boolean);
   const catProduto = (p) => catDe({ tipo: [p.rotulo, p.nome].join(' ') });
   const IMG_PADRAO = '';
-  function cardProduto(b, p, comBairro) {
+  function cardProduto(b, p, comBairro) { return fotosLeves(cardProduto_(b, p, comBairro)); }
+  function cardProduto_(b, p, comBairro) {
     if (!b) return '';
     const capa = p.capa || (p.galeria || []).map((f) => f && f.src).find(Boolean) || b.capa || '';
     const txt = paragrafos(p.descricao)[0] || '';
@@ -1151,7 +1185,7 @@ ${secConstrutorasHome()}
   function rodape() {
     const c = cfg();
     $('#rodape').innerHTML = `<div class="wrap"><div class="cols">
-      <div><a href="/" class="marca"><img src="logo-claro.png" alt="Rei dos Imóveis"></a><p style="margin-top:18px;max-width:340px">Cada escolha começa com seus objetivos.<br>Nós ajudamos você a encontrar o caminho.</p>
+      <div><a href="/" class="marca"><img src="logo-claro.png" alt="Rei dos Imóveis" width="520" height="214" loading="lazy"></a><p style="margin-top:18px;max-width:340px">Cada escolha começa com seus objetivos.<br>Nós ajudamos você a encontrar o caminho.</p>
         ${contatoHtml('contato-of')}<p class="empresa">REI DOS IMOVEIS GESTAO DE VENDAS LTDA<br>CNPJ 41.815.607/0001-07 · CRECI PJ 7475</p>
         <div class="redes"><a href="${esc(c.instagram)}" target="_blank" rel="noopener" aria-label="Instagram">${I.ig}</a><a href="${esc(c.youtube)}" target="_blank" rel="noopener" aria-label="YouTube">${I.yt}</a><a href="${esc(c.linkedin || 'https://www.linkedin.com/company/reidosim%C3%B3veis/home/')}" target="_blank" rel="noopener" aria-label="LinkedIn">${I.li}</a></div></div>
       <div><h4>Navegue</h4><a href="/empreendimentos">Portfólio</a><a href="/pronto-para-morar">Prontos</a><a href="/na-planta">Lançamentos</a><a href="/construtoras">Construtoras</a><a href="/bairros-planejados">Bairros planejados</a><a href="/blog">Blog</a><a href="/materiais">Materiais</a><a href="/sobre-nos">Sobre nós</a><a href="/favoritos">Favoritos</a><a href="/atendimento">Atendimento</a></div>
@@ -1218,7 +1252,7 @@ ${secConstrutorasHome()}
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
     const naoAchou = !html;
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="/">Ir para o início</a><a class="btn btn-borda" href="/empreendimentos">Ver empreendimentos</a></div></section>`; }
-    APP.innerHTML = html;
+    APP.innerHTML = fotosLeves(html);
     $$('#nav [data-nav]').forEach((a) => a.classList.toggle('ativo', a.dataset.nav === nav)); $$('.gav-nav a').forEach((a) => a.classList.toggle('ativo', (a.getAttribute('href') || '') === '/' + parts.join('/'))); $$('.js-wa').forEach((a) => (a.href = waLink())); menusCidade();
     $('#gaveta').classList.remove('aberta');
     window.scrollTo(0, 0); topo();
