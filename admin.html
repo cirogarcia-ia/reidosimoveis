@@ -302,6 +302,12 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;ba
 .mot-it .f input,.mot-it .f select,.mot-it .f textarea{width:100%}
 .it-planta{display:flex;gap:14px;align-items:center;margin-bottom:12px}.it-planta .pv{width:150px;height:110px;border-radius:12px;background:var(--paper);border:1.5px dashed var(--line);overflow:hidden;display:grid;place-items:center;font-size:12px;color:var(--muted);flex:none}.it-planta .pv img{width:100%;height:100%;object-fit:contain;background:#fff}
 @media (max-width:640px){.mot-it .cf-campos{grid-template-columns:1fr 1fr}.it-row{grid-template-columns:52px 1fr}.it-row .it-ft{width:52px;height:40px}.it-bts{grid-column:1/-1;justify-content:flex-end}}
+/* qualidade da ficha */
+.q-tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:99px;margin:4px 6px 0 0}
+.q-inc{background:#fde8e6;color:#a1271b}.q-venc{background:#fff1d6;color:#8a5a00}.q-conf{background:#e8eef7;color:#2f4b78}
+.q-box{border-radius:12px;padding:14px 16px;margin-bottom:16px;font-size:14px;line-height:1.5}.q-ruim{background:#fdf0ee;border:1px solid #f1c7c1}.q-boa{background:#eef7f0;border:1px solid #c5e3cd}
+.q-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.q-lista li{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:#fff;border-radius:8px;padding:8px 10px}
+.q-lista label{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--muted)}.q-alerta{color:#a1271b;margin-top:8px}.q-conf-tx{margin:4px 0 8px;font-size:14px}
 </style>
 </head>
 <body>
@@ -690,29 +696,41 @@ function pendencias(m,fase){
   const p=[];CAMPOS.forEach(([k,l,,ob])=>{const ia=m.ia[k];if(ia&&!ia.ok&&(ia.conf==='media'||ia.conf==='baixa'))p.push({k,l,motivo:ia.conf==='baixa'?'não localizado com segurança':'conferir valor da IA',bloco:'imovel'});else if(ob&&vazio(m[k]))p.push({k,l,motivo:'obrigatório vazio',bloco:'imovel'})});
   if(fase==='prop')PROP.forEach(([k,l,ob])=>{if(ob&&vazio(m.prop[k]))p.push({k:'p_'+k,l,motivo:'dado do proprietário obrigatório',bloco:'prop'})});
   return p}
+/* qualidade da ficha: o que o site precisa para mostrar o imóvel completo. Cada item pode ser marcado "sob consulta" */
+const QUAL=[['valor','Preço'],['area','Área privativa'],['suites','Suítes ou dormitórios'],['vagas','Vagas'],['entrega','Previsão de entrega'],['condicoes','Condições de pagamento']];
+function faltasBrutas(m){const t=String(m.tipo||'').toLowerCase(),lote=/lote|terreno/.test(t),sala=/sala|comercial|loja/.test(t);const it=(m.itens||[]).filter(i=>i&&i.visivel!==false);const tem=k=>!vazio(m[k])||it.some(i=>!vazio(i[k]));
+  return QUAL.filter(([k])=>k==='suites'?!lote&&!sala&&!tem('suites')&&!tem('quartos'):k==='vagas'?!lote&&!tem('vagas'):k==='entrega'?(m.situacao||'')!=='Pronto'&&vazio(m.entrega):!tem(k))}
+const faltasFicha=m=>faltasBrutas(m).filter(([k])=>!(m.sobConsulta||[]).includes(k));
+const MESES_I=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+/* entrega prevista já passou (ou é neste mês) num imóvel que não está como pronto */
+function entregaVencida(m){if((m.situacao||'')==='Pronto'||vazio(m.entrega))return false;const n=String(m.entrega).toLowerCase(),a=(n.match(/(19|20)\d{2}/)||[])[0];let mes=MESES_I.findIndex(x=>n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(x));if(mes<0){const mm=n.match(/^(\d{1,2})\s*[\/.-]/);if(mm)mes=+mm[1]-1}if(!a)return false;const h=new Date();return mes>=0?(+a*12+mes)<=(h.getFullYear()*12+h.getMonth()):+a<h.getFullYear()}
+const DIAS_CONF=30;
+const diasConf=m=>m.conferido&&m.conferido.em?Math.floor((Date.now()-new Date(m.conferido.em).getTime())/864e5):null;
+const confVencida=m=>m.estado==='publicado'&&(diasConf(m)===null||diasConf(m)>DIAS_CONF);
+function alertasIm(m){const f=faltasFicha(m).length,a=[];if(f)a.push(`<span class="q-tag q-inc" title="${esc(faltasFicha(m).map(x=>x[1]).join(', '))}">Ficha incompleta · ${f}</span>`);if(entregaVencida(m))a.push('<span class="q-tag q-venc">Entrega vencida</span>');if(confVencida(m))a.push(`<span class="q-tag q-conf">${diasConf(m)===null?'Nunca conferido':'Conferido há '+diasConf(m)+' dias'}</span>`);return a.join('')}
 function obrigTotal(m){const req=CAMPOS.filter(c=>c[3]||m.ia[c[0]]).length;return{req,ok:req-pendencias(m).length}}
 /* quem enviou o imóvel para aprovação foi o usuário logado? (o administrador pode aprovar o próprio envio) */
 function enviouEu(m){return String((m.hist||[]).slice().reverse().find(h=>h.para==='aguardando_aprov')?.autor||'').toLowerCase()===String(quem()||'').toLowerCase()}
 function transicao(m,para,motivo){const de=m.estado;m.hist.push({de,para,autor:quem(),em:agoraI(),motivo:motivo||''});m.estado=para;return Rei.salvarImovel(m)}
-let IMF={busca:'',est:'',cid:''};
+let IMF={busca:'',est:'',cid:'',qual:''};
 /* itens novos que o Ciro adiciona (características, tipos, cidades) ficam salvos para os próximos cadastros */
 const EXTRAS=(()=>{const c=(db().config&&db().config.extras)||{};return{car:c.car||[],TIPOS_IM:c.TIPOS_IM||[],CIDADES_IM:c.CIDADES_IM||[]}})();
 function lembraExtra(lista,v){v=String(v||'').trim();if(!v||!EXTRAS[lista])return;const base={car:CARACT,TIPOS_IM,CIDADES_IM}[lista]||[];if(base.includes(v)||EXTRAS[lista].includes(v))return;EXTRAS[lista].push(v);Rei.setConfig({extras:{car:EXTRAS.car,TIPOS_IM:EXTRAS.TIPOS_IM,CIDADES_IM:EXTRAS.CIDADES_IM}})}
 function imoveisTela(){
   const all=(db().imoveis||[]).map(normaliza).filter(m=>!m.excluido);
   const cont={};all.forEach(m=>cont[m.estado]=(cont[m.estado]||0)+1);
-  const L=all.filter(m=>(!IMF.est||m.estado===IMF.est)&&(!IMF.cid||m.cidade===IMF.cid)&&(!IMF.busca||[m.titulo,m.codigo,m.bairro,m.cidade,m.construtora].join(' ').toLowerCase().includes(IMF.busca.toLowerCase())));
+  const L=all.filter(m=>(!IMF.est||m.estado===IMF.est)&&(!IMF.cid||m.cidade===IMF.cid)&&(!IMF.qual||(IMF.qual==='inc'?faltasFicha(m).length>0:IMF.qual==='venc'?entregaVencida(m):confVencida(m)))&&(!IMF.busca||[m.titulo,m.codigo,m.bairro,m.cidade,m.construtora].join(' ').toLowerCase().includes(IMF.busca.toLowerCase())));
   $('#main').innerHTML=`<div class="top"><div><h1>Imóveis</h1><div class="sub">${all.length} cadastrado${all.length===1?'':'s'} · ${cont.publicado||0} publicado${(cont.publicado||0)===1?'':'s'} no site. Só aparece no site o que foi aprovado.</div><div class="sub vit-cont">Vitrine da página inicial: <b>${contaExib('super')}/${LIM_EXIB.super}</b> Super destaques · <b>${contaExib('destaque')}/${LIM_EXIB.destaque}</b> Destaques</div></div><div class="acoes"><button class="btn b-ouro" id="manual">+ Cadastrar imóvel</button></div></div>
   <div class="est-tabs">${[['','Todos',all.length],...Object.entries(ESTADOS).map(([k,[n]])=>[k,n,cont[k]||0])].map(([k,n,q])=>`<button data-et="${k}" class="${IMF.est===k?'on':''}">${n} <b>${q}</b></button>`).join('')}</div>
-  ${all.length?`<div class="filtros"><input id="imQ" placeholder="Buscar por título, código, bairro..." value="${esc(IMF.busca)}"><select id="imC"><option value="">Todas as cidades</option>${CIDADES_IM.map(c=>`<option ${IMF.cid===c?'selected':''}>${c}</option>`).join('')}</select></div>
+  ${all.length?`<div class="filtros"><input id="imQ" placeholder="Buscar por título, código, bairro..." value="${esc(IMF.busca)}"><select id="imC"><option value="">Todas as cidades</option>${CIDADES_IM.map(c=>`<option ${IMF.cid===c?'selected':''}>${c}</option>`).join('')}</select><select id="imQl" aria-label="Qualidade da ficha"><option value="">Todas as fichas</option>${[['inc','Ficha incompleta',all.filter(m=>faltasFicha(m).length).length],['venc','Entrega vencida',all.filter(entregaVencida).length],['conf','Conferência vencida',all.filter(confVencida).length]].map(([k,n,q])=>`<option value="${k}" ${IMF.qual===k?'selected':''}>${n} (${q})</option>`).join('')}</select></div>
   <div class="im-lista">${L.map(m=>{const [en,ec]=ESTADOS[m.estado];const pend=['rascunho_ia','conferencia'].includes(m.estado)?pendencias(m).length:0;return `<div class="im-card"><div class="ft">${m.fotos[0]?`<img src="${esc(m.fotos[0])}" alt="" referrerpolicy="no-referrer">`:''}<span class="cod">${esc(m.codigo)}</span><span class="st ${ec}">${en}</span></div>
-    <div class="tx"><b>${esc(m.titulo||'Sem título')}</b><small>${esc([m.bairro,m.cidade].filter(Boolean).join(' · '))}</small>${exibDe(m)!=='normal'?`<span class="vit-tag ${exibDe(m)}">${ROT_EXIB[exibDe(m)]}${m.ordemExib?' · '+m.ordemExib+'º':''}</span>`:''}<span class="pr">${(()=>{const vs=(m.itens||[]).filter(i=>(i.disp||'disponivel')==='disponivel'&&i.valor).map(i=>+i.valor);return vs.length?'a partir de '+brlA(Math.min(...vs)):m.valor?brlA(m.valor):'Valor a definir'})()}</span><span class="sp">${pend?`<em class="pend">${pend} pendência${pend>1?'s':''} na conferência</em>`:[m.area&&m.area+' m²',m.quartos&&m.quartos+' dorm.',m.vagas&&m.vagas+' vagas'].filter(Boolean).join(' · ')}${m.disp!=='disponivel'?' · '+DISPON.find(d=>d[0]===m.disp)[1]:''}</span>${(m.itens||[]).length?`<span class="sp" style="color:var(--gold3);font-weight:700">${itensDisponiveis(m)} de ${m.itens.length} unidade${m.itens.length===1?'':'s'}/tipologia${m.itens.length===1?'':'s'} disponíve${itensDisponiveis(m)===1?'l':'is'}</span>`:''}</div>
+    <div class="tx"><b>${esc(m.titulo||'Sem título')}</b><small>${esc([m.bairro,m.cidade].filter(Boolean).join(' · '))}</small>${alertasIm(m)}${exibDe(m)!=='normal'?`<span class="vit-tag ${exibDe(m)}">${ROT_EXIB[exibDe(m)]}${m.ordemExib?' · '+m.ordemExib+'º':''}</span>`:''}<span class="pr">${(()=>{const vs=(m.itens||[]).filter(i=>(i.disp||'disponivel')==='disponivel'&&i.valor).map(i=>+i.valor);return vs.length?'a partir de '+brlA(Math.min(...vs)):m.valor?brlA(m.valor):'Valor a definir'})()}</span><span class="sp">${pend?`<em class="pend">${pend} pendência${pend>1?'s':''} na conferência</em>`:[m.area&&m.area+' m²',m.quartos&&m.quartos+' dorm.',m.vagas&&m.vagas+' vagas'].filter(Boolean).join(' · ')}${m.disp!=='disponivel'?' · '+DISPON.find(d=>d[0]===m.disp)[1]:''}</span>${(m.itens||[]).length?`<span class="sp" style="color:var(--gold3);font-weight:700">${itensDisponiveis(m)} de ${m.itens.length} unidade${m.itens.length===1?'':'s'}/tipologia${m.itens.length===1?'':'s'} disponíve${itensDisponiveis(m)===1?'l':'is'}</span>`:''}</div>
     <div class="ac"><button class="btn b-escuro" data-ed="${m.id}">Abrir ficha</button>${m.estado==='publicado'?`<a class="btn b-linha" href="/imovel/i-${m.id}" target="_blank">Ver no site ↗</a>`:''}</div></div>`}).join('')||'<p style="color:var(--muted)">Nenhum imóvel com esses filtros.</p>'}</div>`
   :`<div class="vazio-im"><h3>Nenhum imóvel cadastrado ainda</h3><p>Cadastre o primeiro imóvel com fotos, valores e características. Ele só aparece no site depois de aprovado.</p><button class="btn b-ouro" id="manual2">+ Cadastrar imóvel</button></div>`}`;
   const novoIm=()=>{const m=normaliza({codigo:Rei.proximoCodigo(),estado:'conferencia',tipo:'Apartamento',situacao:'Lançamento',cidade:'Balneário Camboriú',autor:quem(),origem:{tipo:'manual'}});m.hist.push({de:'',para:'conferencia',autor:quem(),em:agoraI(),motivo:'Cadastro manual'});Rei.salvarImovel(m);ficha(m)};
   $('#manual').onclick=novoIm;if($('#manual2'))$('#manual2').onclick=novoIm;
   $$('[data-et]').forEach(b=>b.onclick=()=>{IMF.est=b.dataset.et;imoveisTela()});
-  [['#imQ','busca','input'],['#imC','cid','change']].forEach(([sel,k,ev])=>{const el=$(sel);if(el)el.addEventListener(ev,()=>{IMF[k]=el.value;const pos=el.selectionStart;imoveisTela();if(sel==='#imQ'){const n=$('#imQ');n.focus();n.setSelectionRange(pos,pos)}})});
+  [['#imQ','busca','input'],['#imC','cid','change'],['#imQl','qual','change']].forEach(([sel,k,ev])=>{const el=$(sel);if(el)el.addEventListener(ev,()=>{IMF[k]=el.value;const pos=el.selectionStart;imoveisTela();if(sel==='#imQ'){const n=$('#imQ');n.focus();n.setSelectionRange(pos,pos)}})});
   $$('[data-ed]').forEach(b=>b.onclick=()=>ficha(normaliza(all.find(m=>m.id===b.dataset.ed))));
 }
 /* ---------- tela: cadastro com IA ---------- */
@@ -806,6 +824,17 @@ function editarItem(it0,salvar){
     if(!it.nome&&!(it.tipoItem==='unidade'&&it.unidade)){$('.erro-it',d).textContent='Dê um nome ao item (ex.: Apartamento tipo, 4 suítes) ou informe o número da unidade.';$('[data-ik=nome]',d).focus();return}
     if(!it.id)it.id=Rei.uid?Rei.uid():Date.now().toString(36)+Math.random().toString(36).slice(2);fecha();salvar(it)};
 }
+/* ---------- qualidade da ficha, corretor responsável e conferência ---------- */
+function corretoresSite(){return (db().equipe||[]).filter(x=>x.ativo!==false&&x.perfil&&x.perfil.noSite&&x.perfil.slug)}
+function secQualidade(m,editavel){
+  const fb=faltasBrutas(m),sc=m.sobConsulta||[],dis=editavel?'':'disabled',C=corretoresSite(),d=diasConf(m);
+  return `<section class="ed-sec" id="f_qual"><h2>Qualidade da ficha</h2>
+    <div class="q-box ${faltasFicha(m).length?'q-ruim':'q-boa'}">${fb.length?`<p><b>${faltasFicha(m).length?'Ficha incompleta.':'Ficha completa, com itens sob consulta.'}</b> O site mostra a ficha inteira só com estes dados. Preencha o campo (no imóvel ou numa tipologia) ou marque "sob consulta" para o site mostrar isso no lugar. Enquanto faltar algum, o imóvel não pode ser enviado nem aprovado.</p>
+      <ul class="q-lista">${fb.map(([k,l])=>`<li><span>${esc(l)}</span><label><input type="checkbox" data-sc="${k}" ${sc.includes(k)?'checked':''} ${dis}> Mostrar "sob consulta" no site</label></li>`).join('')}</ul>`:'<p><b>Ficha completa.</b> Preço, área, suítes, vagas, entrega e condições estão preenchidos.</p>'}
+      ${entregaVencida(m)?`<p class="q-alerta">A previsão de entrega (${esc(m.entrega)}) já passou. Confirme a data com a construtora ou mude a fase para Pronto.</p>`:''}</div>
+    <div class="cf-campos"><div class="f"><label>Corretor responsável (aparece na ficha do site com o CRECI)</label><select id="corrIm" ${dis}><option value="">Nenhum</option>${C.map(x=>`<option value="${esc(x.perfil.slug)}" ${m.corretor===x.perfil.slug?'selected':''}>${esc(x.nome||x.email)}${x.perfil.creci?' · CRECI '+esc(x.perfil.creci):''}</option>`).join('')}</select><small class="dica">Só aparecem aqui os membros da equipe com perfil público no site.</small></div>
+      <div class="f"><label>Conferência com a construtora</label><p class="q-conf-tx">${m.conferido&&m.conferido.em?`Conferido em ${new Date(m.conferido.em).toLocaleDateString('pt-BR')} por ${esc(m.conferido.nome||'')}${d>DIAS_CONF?` <b class="q-alerta">(há ${d} dias)</b>`:''}`:'Ainda não conferido.'}</p>${editavel?'<button type="button" class="btn b-linha" id="conferi">Marcar como conferido hoje</button>':''}<small class="dica">Preço, disponibilidade, fase e entrega conferidos com a tabela da construtora. Depois de ${DIAS_CONF} dias o painel avisa.</small></div></div></section>`;
+}
 /* ---------- ficha / tela de conferência ---------- */
 function ficha(m){
   normaliza(m);const est=m.estado,[en,ec]=ESTADOS[est];
@@ -839,6 +868,7 @@ function ficha(m){
       ${secItensHtml(m,editavel)}
       <section class="ed-sec" id="f_fotos"><h2>Mídia</h2>${editavel?'<label class="drop-fotos" id="dropF"><input type="file" id="arqF" accept="image/*" multiple hidden><b>Adicionar fotos</b><small>A primeira é a capa; use as setas para reordenar.</small></label>':''}<div class="fotos-g" id="fotosG"></div></section>
       <section class="ed-sec"><h2>Proprietário <span class="dica" style="font-size:13px;font-weight:500">opcional</span></h2><div class="cf-campos">${PROP.map(([k,l,ob])=>`<div class="f" id="f_p_${k}"><label>${l}${ob?' <span class="obr">*</span>':''}</label><input data-p="${k}" value="${esc(m.prop[k]||'')}" ${propEdit?'':'disabled'}></div>`).join('')}</div></section>
+      ${secQualidade(m,editavel)}
       <section class="ed-sec"><h2>Disponibilidade e vitrine</h2><div class="cf-campos"><div class="f"><label>Disponibilidade</label><select id="disp">${opt(DISPON,m.disp)}</select><small class="dica">Reservado, vendido e bloqueado saem do site sozinhos.</small></div><div class="f"><label>Exibição no portfólio</label><select id="exib">${opt([['normal','Normal'],['destaque','Destaque'],['super','Super destaque']],exibDe(m))}</select><small class="dica">Super destaque: abertura da página inicial (até ${LIM_EXIB.super}). Destaque: seção do portfólio na página inicial (até ${LIM_EXIB.destaque}).</small></div>
       <div class="f"><label>Ordem de exibição</label><input id="ordemExib" type="number" min="1" step="1" inputmode="numeric" value="${m.ordemExib??''}" placeholder="Ex.: 1"><small class="dica">1 aparece primeiro. Em branco: depois dos numerados, do mais recente ao mais antigo.</small></div></div></section>
       <section class="ed-sec"><h2>Histórico</h2><ul class="hist">${m.hist.slice().reverse().map(h=>`<li><b>${h.de?ESTADOS[h.de][0]+' → ':''}${ESTADOS[h.para][0]}</b><span>${esc(h.autor)} · ${new Date(h.em).toLocaleString('pt-BR')}${h.motivo?' · '+esc(h.motivo):''}</span></li>`).join('')}${m.edicoes.slice().reverse().slice(0,30).map(e=>`<li class="ed"><b>${esc(e.l)}</b><span>${esc(String(e.de??'vazio'))} → ${esc(String(e.para??'vazio'))} · ${esc(e.autor)} · ${new Date(e.em).toLocaleString('pt-BR')}</span></li>`).join('')}</ul></section>
@@ -855,6 +885,8 @@ function ficha(m){
       if(String(v??'')!==String(m[k]??'')){m.edicoes.push({k,l:(CAMPOS.find(c=>c[0]===k)||[])[1],de:m[k]??null,para:v,autor:quem(),em:agoraI()});m[k]=v;mudou=true;if(m.ia[k])m.ia[k].ok=true}});
     $$('[data-p]').forEach(el=>{const v=el.value.trim();if(v!==(m.prop[el.dataset.p]||'')){m.prop[el.dataset.p]=v;mudou=true}});
     const car=$$('input[name=car]:checked').map(x=>x.value);if(car.join('|')!==m.caracteristicas.join('|')){m.caracteristicas=car;mudou=true}
+    const scN=$$('[data-sc]').filter(x=>x.checked).map(x=>x.dataset.sc).concat((m.sobConsulta||[]).filter(k=>!$(`[data-sc="${k}"]`)));if(scN.slice().sort().join('|')!==(m.sobConsulta||[]).slice().sort().join('|')){m.edicoes.push({k:'sobConsulta',l:'Sob consulta no site',de:(m.sobConsulta||[]).join(', '),para:scN.join(', '),autor:quem(),em:agoraI()});m.sobConsulta=scN;mudou=true}
+    const ci=$('#corrIm');if(ci&&(ci.value||null)!==(m.corretor||null)){m.edicoes.push({k:'corretor',l:'Corretor responsável',de:m.corretor||null,para:ci.value||null,autor:quem(),em:agoraI()});m.corretor=ci.value||null;mudou=true}
     m.disp=$('#disp').value;
     const exAnt=exibDe(m),exNovo=$('#exib').value;
     if(exNovo!==exAnt){const lim=LIM_EXIB[exNovo];const n=lim?contaExib(exNovo,m.id):0;
@@ -874,7 +906,7 @@ function ficha(m){
     $$('[data-itrm]').forEach(b=>b.onclick=()=>{if(!b.classList.contains('c')){b.classList.add('c');b.textContent='Excluir?';setTimeout(()=>{if(b.isConnected){b.classList.remove('c');b.textContent='✕'}},4000);return}const i=+b.dataset.itrm,x=m.itens[i];m.itens.splice(i,1);gravaItens('item excluído',itemNome(x)+' · '+itemResumo(x),'');toast('Item excluído',itemNome(x))});
   };ligaItens();
   $$('[data-ok]').forEach(b=>b.onclick=()=>{colher();const k=b.dataset.ok,ia=m.ia[k];const ob=(CAMPOS.find(c=>c[0]===k)||[])[3];if(ob&&vazio(m[k])){toast('Preencha o campo antes de confirmar',(CAMPOS.find(c=>c[0]===k)||[])[1]);$('#f_'+k+' [data-k]').focus();return}ia.ok=true;m.edicoes.push({k,l:'Confirmação: '+(CAMPOS.find(c=>c[0]===k)||[])[1],de:'',para:'confirmado',autor:quem(),em:agoraI()});Rei.salvarImovel(m);marcaOk(k);refresca()});
-  const bloqDe=ac=>ac==='paraProp'&&pendencias(m).length?'Resolva as pendências da conferência primeiro':ac==='paraAprov'&&pendencias(m,'prop').length?'Faltam campos obrigatórios (veja as pendências)':(ac==='aprovar'||ac==='reprovar')&&!gestor()?'Só o gerente ou o administrador aprovam imóveis.':ac==='despublicar'&&!gestor()?'Só o gerente ou o administrador despublicam.':ac==='aprovar'&&enviouEu(m)&&papel()!=='administrador'?'Quem enviou para aprovação não pode aprovar. Peça a outro gerente ou ao administrador.':'';
+  const bloqDe=ac=>(ac==='paraAprov'||ac==='aprovar')&&faltasFicha(m).length?'Ficha incompleta: falta '+faltasFicha(m).map(x=>x[1].toLowerCase()).join(', ')+(ac==='aprovar'?'. Reprove para que o responsável complete ou marque "sob consulta".':'. Preencha ou marque "sob consulta" em Qualidade da ficha.'):ac==='paraProp'&&pendencias(m).length?'Resolva as pendências da conferência primeiro':ac==='paraAprov'&&pendencias(m,'prop').length?'Faltam campos obrigatórios (veja as pendências)':(ac==='aprovar'||ac==='reprovar')&&!gestor()?'Só o gerente ou o administrador aprovam imóveis.':ac==='despublicar'&&!gestor()?'Só o gerente ou o administrador despublicam.':ac==='aprovar'&&enviouEu(m)&&papel()!=='administrador'?'Quem enviou para aprovação não pode aprovar. Peça a outro gerente ou ao administrador.':'';
   const refresca=()=>{const ps=pendencias(m,m.estado==='aguardando_prop'?'prop':null);const {req,ok}=obrigTotal(m);
     if($('#progI')){$('#progI').style.width=Math.round(ok/Math.max(1,req)*100)+'%';$('#progT').textContent=ok+' de '+req+' campos obrigatórios conferidos';const vp=$('#verPend');vp.hidden=!ps.length;vp.textContent=ps.length+' pendência'+(ps.length>1?'s':'')}
     $('#pendBox').innerHTML='<b>Pendências que bloqueiam o avanço</b>'+(ps.map(p=>`<button type="button" data-ir="${p.k}">${esc(p.l)} <small>${esc(p.motivo)}</small></button>`).join('')||'<small>Nenhuma. Pode avançar.</small>');
@@ -909,6 +941,9 @@ function ficha(m){
     else if(ac==='despublicar')motivo('Motivo da despublicação',t=>vai('conferencia',t,'Saiu do site e voltou para conferência'));
     else if(ac==='corrigir')vai('conferencia','Correções em andamento','Voltou para conferência');
   });
+  const cfb=$('#conferi');if(cfb)cfb.onclick=()=>{if(editavel)colher();m.conferido={em:agoraI(),nome:nomeDe(quem())};m.edicoes.push({k:'conferido',l:'Conferência com a construtora',de:null,para:new Date().toLocaleDateString('pt-BR'),autor:quem(),em:agoraI()});if(Rei.salvarImovel(m))toast('Conferência registrada',`Hoje, por ${nomeDe(quem())}`);ficha(m)};
+  /* marcar ou desmarcar "sob consulta" refaz a tela (sem salvar) para liberar ou travar o envio e a aprovação na hora */
+  $$('[data-sc]').forEach(x=>x.addEventListener('change',()=>{const y=scrollY;colher();ficha(m);scrollTo(0,y)}));
   const ex=$('#excluir');if(ex)ex.onclick=()=>motivo('Motivo da exclusão',t=>{m.excluido=true;m.hist.push({de:m.estado,para:m.estado,autor:quem(),em:agoraI(),motivo:'Excluído: '+t});Rei.salvarImovel(m);toast('Imóvel excluído','O histórico fica guardado');imoveisTela()});
 }
 

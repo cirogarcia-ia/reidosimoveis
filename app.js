@@ -455,6 +455,10 @@ ${secConstrutorasHome()}
       ...(ag ? [['Área privativa', ag.area && ag.area + ' m²'], ['Dormitórios', ag.quartos], ['Suítes', ag.suites], ['Vagas', ag.vagas], [ag.disponiveis === 1 ? 'Opção disponível' : 'Opções disponíveis', ag.disponiveis || '']]
         : [['Área privativa', m.area && numFmt(m.area) + ' m²'], ['Área total', m.areaTotal && numFmt(m.areaTotal) + ' m²'], ['Dormitórios', m.quartos], ['Suítes', m.suites], ['Banheiros', m.banheiros], ['Vagas', m.vagas], ['Andar', m.andar], ['Posição solar', m.posicaoSolar]]),
       ['Código', m.codigo]].filter(([, v]) => v);
+    // itens que a equipe marcou como "sob consulta" no painel entram na ficha com esse texto
+    const SC = m.sobConsulta || [];
+    [['area', 'Área privativa'], ['suites', 'Suítes'], ['vagas', 'Vagas'], ['entrega', rotEntrega(e)]].forEach(([k, rot]) => { if (SC.includes(k) && !ficha.some(([r]) => r === rot || (k === 'suites' && r === 'Dormitórios'))) ficha.splice(Math.max(0, ficha.length - 1), 0, [rot, 'Sob consulta']); });
+    const corr = m.corretor && acharCorretor(m.corretor);
     const nums = (ag ? [['Área privativa', ag.area && ag.area + ' m²'], ['Suítes', ag.suites || ag.quartos && ag.quartos], ['Vagas', ag.vagas]] : [['Área privativa', m.area && numFmt(m.area) + ' m²'], ['Suítes', m.suites || m.quartos], ['Vagas', m.vagas]]).filter(([, v]) => v).slice(0, 3);
     const fotos = F.map((src, i) => ({ src, legenda: m.titulo + (F.length > 1 ? ' · ' + (i + 1) : '') }));
     const yt = m.video ? ytId(m.video) : '';
@@ -478,9 +482,10 @@ ${secConstrutorasHome()}
       <div class="txt" data-r><span class="kick">O empreendimento</span><h2 class="h2">${esc(m.titulo)}</h2>
         ${m.descricao ? m.descricao.split(/\n+/).map((t, i) => `<p${!i && t.length <= 240 ? ' class="abre"' : ''}>${esc(t)}</p>`).join('') : `<p class="abre">${esc(chamada || '')}</p>`}
         <dl class="ficha-tec">${ficha.map(([k, v]) => `<div><dt>${k}</dt><dd>${k === 'Construtora' ? linkConstrutoras(m) : esc(String(v))}</dd></div>`).join('')}</dl></div>
-      <aside class="cad-lado" data-r><div class="cad-preco"><span>${pv.rot}</span><b>${pv.val}</b>${ag ? `<a class="cad-ver-un" href="#unidades" data-ir-un>Ver ${ag.total === 1 ? 'a planta' : 'as ' + ag.total + ' plantas e unidades'}</a>` : ''}${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.condicoes ? `<p class="cad-cond">${esc(m.condicoes)}</p>` : ''}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
+      <aside class="cad-lado" data-r><div class="cad-preco"><span>${pv.rot}</span><b>${pv.val}</b>${ag ? `<a class="cad-ver-un" href="#unidades" data-ir-un>Ver ${ag.total === 1 ? 'a planta' : 'as ' + ag.total + ' plantas e unidades'}</a>` : ''}${valores.map(([k, v]) => `<small>${k}: ${v}</small>`).join('')}${m.condicoes ? `<p class="cad-cond">${esc(m.condicoes)}</p>` : SC.includes('condicoes') ? '<p class="cad-cond">Condições de pagamento: sob consulta</p>' : ''}${m.financiamento || m.permuta ? `<div class="cad-aceita">${m.financiamento ? '<i>Aceita financiamento</i>' : ''}${m.permuta ? '<i>Aceita permuta</i>' : ''}</div>` : ''}
           <a class="btn btn-wa" href="${waLink(msg)}" target="_blank" rel="noopener">Falar no WhatsApp</a>${btnMat('cad-material')}<button class="cad-compart" data-compart>${I.share} Compartilhar este imóvel</button></div>
-        <p class="cad-cod">Código do imóvel <b>${esc(m.codigo)}</b></p></aside>
+        <p class="cad-cod">Código do imóvel <b>${esc(m.codigo)}</b></p>
+        ${corr ? `<a class="cad-corr" href="/corretor/${esc(corr.slug)}" data-r>${fotoPessoa(corr, 'lazy')}<span><small>Corretor responsável</small><b>${esc(corr.nome)}</b>${corr.creci ? `<em>CRECI ${esc(corr.creci)}</em>` : ''}</span></a>` : ''}</aside>
     </div></section>
     ${F.length > 1 ? secGaleria(fotos) : ''}
     ${temDif ? `<section class="det-sec ${F.length > 1 ? '' : 'alt'}" id="diferenciais"><div class="wrap"><span class="kick">Diferenciais e lazer</span><h2 class="h2">O que faz dele <em>único</em></h2>
@@ -602,6 +607,15 @@ ${secConstrutorasHome()}
 
   // fases oferecidas no filtro: só as que existem nos imóveis publicados (em Lançamentos fica de fora o Pronto)
   const fasesDe = (modo) => FASES.filter(([t]) => (modo !== 'planta' || t !== 'Pronto') && emps().some((e) => e.estagio === t));
+  // filtros de preço, suítes e área: valem para o imóvel ou para a melhor tipologia publicada dele
+  const FAIXAS_F = [['0-1', 'Até R$ 1 milhão'], ['1-3', 'R$ 1 a 3 milhões'], ['3-5', 'R$ 3 a 5 milhões'], ['5-10', 'R$ 5 a 10 milhões'], ['10-', 'Acima de R$ 10 milhões']];
+  const ORDENS = [['menor', 'Menor preço'], ['maior', 'Maior preço'], ['entrega', 'Entrega mais próxima'], ['recentes', 'Mais recentes']];
+  const numsDe = (e, k) => { const m = e.cad || {}; return [m[k]].concat(itensPub(m).map((i) => i[k])).map(Number).filter((n) => isFinite(n) && n > 0); };
+  const precoDe = (e) => (e.ag && e.ag.min) || Number((e.cad || {}).valor) || 0;
+  const maxDe = (e, k) => { const L = numsDe(e, k); return L.length ? Math.max(...L) : 0; };
+  const suitesDe = (e) => maxDe(e, 'suites') || maxDe(e, 'quartos');
+  function entregaNum(e) { const t = entregaFmt((e.cad || {}).entrega); if (e.estagio === 'Pronto') return 0; const a = (t.match(/(19|20)\d{2}/) || [])[0]; if (!a) return 1e9; const mi = MESES.findIndex((m) => t.toLowerCase().startsWith(m)); return +a * 12 + Math.max(0, mi); }
+  const codNum = (e) => Number(String(e.codigo || '').replace(/\D/g, '')) || 0;
   function pgLista(params, cab, modo) {
     cab = cab || ['Empreendimentos', 'Lançamentos e imóveis prontos para morar na Praia Brava, em Balneário Camboriú, Itapema, Porto Belo e Itajaí: o portfólio completo da Rei dos Imóveis no litoral catarinense.', 'img/midia_mw6xtaj7-a8b2313eb6907175.webp', 'Empreendimentos'];
     return cabecalho(cab[0], cab[1], cab[2], cab[3]) +
@@ -611,6 +625,10 @@ ${secConstrutorasHome()}
         <select class="sel-f" id="fCidade"><option value="">Todas as cidades</option>${cidadesBusca().concat(params.get('cidade') && !cidadesBusca().some(([v]) => v === params.get('cidade')) ? [[params.get('cidade'), params.get('cidade')]] : []).map(([c, n]) => `<option value="${esc(c)}" ${params.get('cidade') === c ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
         <select class="sel-f" id="fTipo"><option value="">Todos os tipos</option>${TIPOS.map((t) => `<option ${params.get('tipo') === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <select class="sel-f" id="fEst" ${modo === 'pronto' || fasesDe(modo).length < 2 ? 'hidden' : ''}><option value="">${modo === 'planta' ? 'Todos os lançamentos' : 'Todas as fases'}</option>${fasesDe(modo).map(([t, n]) => `<option value="${t}" ${params.get('estagio') === t ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select class="sel-f" id="fPreco"><option value="">Qualquer preço</option>${FAIXAS_F.map(([v, n]) => `<option value="${v}" ${params.get('preco') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+        <select class="sel-f" id="fSuites"><option value="">Suítes</option>${[1, 2, 3, 4].map((n) => `<option value="${n}" ${params.get('suites') === String(n) ? 'selected' : ''}>${n}+ suíte${n > 1 ? 's' : ''}</option>`).join('')}</select>
+        <select class="sel-f" id="fArea"><option value="">Área mínima</option>${[50, 80, 120, 200, 300].map((n) => `<option value="${n}" ${params.get('area') === String(n) ? 'selected' : ''}>A partir de ${n} m²</option>`).join('')}</select>
+        <select class="sel-f" id="fOrdem" aria-label="Ordenar"><option value="">Ordenar: destaques</option>${ORDENS.map(([v, n]) => `<option value="${v}" ${params.get('ordem') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
         <button class="chip" id="fLimpar">Limpar</button>
       </div>
       <div class="contagem" id="fCont"></div><div class="grade" id="fGrade"></div>
@@ -620,17 +638,23 @@ ${secConstrutorasHome()}
     const base = modo === 'pronto' ? '/pronto-para-morar' : modo === 'planta' ? '/na-planta' : '/empreendimentos';
     const run = () => {
       const q = $('#fQ').value.trim().toLowerCase(), c = $('#fCidade').value, t = $('#fTipo').value, s = $('#fEst').value;
-      const L = emps().filter((e) => (modo !== 'pronto' || e.estagio === 'Pronto') && (modo !== 'planta' || e.estagio !== 'Pronto') && (!c || e.cidade === c) && (!t || catDe(e) === t) && (!s || e.estagio === s) && (!q || [e.nome, e.local, e.bairro, e.cidade, e.grupo, e.codigo].join(' ').toLowerCase().includes(q)));
-      const PRd = modo || s ? [] : produtosPub().filter((p) => { const b = bairroDe(p); return b && (!c || b.cidade === c) && (!t || catProduto(p) === t) && (!q || [p.nome, p.rotulo, p.descricao, (p.itens || []).join(' '), b.nome, b.cidade].join(' ').toLowerCase().includes(q)); });
-      const BAd = modo || s || t ? [] : bairros().filter((b) => (!c || b.cidade === c) && (!q || [b.nome, b.frase, b.resumo, b.cidade, b.texto].join(' ').toLowerCase().includes(q)) && (q || c));
+      const pr = $('#fPreco').value, su = +$('#fSuites').value || 0, ar = +$('#fArea').value || 0, ord = $('#fOrdem').value;
+      const [pmin, pmax] = pr ? pr.split('-').map((x) => (x === '' ? Infinity : +x * 1e6)) : [0, Infinity];
+      const extra = !!(pr || su || ar);
+      let L = emps().filter((e) => (!pr || (precoDe(e) && precoDe(e) >= pmin && precoDe(e) <= pmax)) && (!su || suitesDe(e) >= su) && (!ar || maxDe(e, 'area') >= ar)).filter((e) => (modo !== 'pronto' || e.estagio === 'Pronto') && (modo !== 'planta' || e.estagio !== 'Pronto') && (!c || e.cidade === c) && (!t || catDe(e) === t) && (!s || e.estagio === s) && (!q || [e.nome, e.local, e.bairro, e.cidade, e.grupo, e.codigo].join(' ').toLowerCase().includes(q)));
+      if (ord === 'menor' || ord === 'maior') { const sem = L.filter((e) => !precoDe(e)); L = L.filter(precoDe).sort((a, b) => (ord === 'menor' ? precoDe(a) - precoDe(b) : precoDe(b) - precoDe(a))).concat(sem); }
+      else if (ord === 'entrega') L = L.slice().sort((a, b) => entregaNum(a) - entregaNum(b));
+      else if (ord === 'recentes') L = L.slice().sort((a, b) => codNum(b) - codNum(a));
+      const PRd = modo || s || extra ? [] : produtosPub().filter((p) => { const b = bairroDe(p); return b && (!c || b.cidade === c) && (!t || catProduto(p) === t) && (!q || [p.nome, p.rotulo, p.descricao, (p.itens || []).join(' '), b.nome, b.cidade].join(' ').toLowerCase().includes(q)); });
+      const BAd = modo || s || t || extra ? [] : bairros().filter((b) => (!c || b.cidade === c) && (!q || [b.nome, b.frase, b.resumo, b.cidade, b.texto].join(' ').toLowerCase().includes(q)) && (q || c));
       $('#fCont').textContent = L.length + (L.length === 1 ? ' empreendimento encontrado' : ' empreendimentos encontrados') + (BAd.length ? ' · ' + BAd.length + (BAd.length === 1 ? ' bairro planejado' : ' bairros planejados') : '') + (PRd.length ? ' · ' + PRd.length + (PRd.length === 1 ? ' produto' : ' produtos') + ' em bairros planejados' : '');
       $('#fGrade').innerHTML = (L.length || PRd.length || BAd.length ? L.map(cardEmp).join('') + BAd.map(cardBairroBusca).join('') : `<div class="vazio" style="grid-column:1/-1"><h3>Nenhum empreendimento com esses filtros</h3><p>Tente outra combinação, ou fale com a gente: temos oportunidades que nem sempre estão no site.</p></div>`) + PRd.map((p) => cardProduto(bairroDe(p), p, true)).join('');
       ligarFavs($('#fGrade')); revelar();
-      const p = new URLSearchParams(); if (q) p.set('q', q); if (c) p.set('cidade', c); if (t) p.set('tipo', t); if (s) p.set('estagio', s);
+      const p = new URLSearchParams(); if (q) p.set('q', q); if (c) p.set('cidade', c); if (t) p.set('tipo', t); if (s) p.set('estagio', s); if (pr) p.set('preco', pr); if (su) p.set('suites', su); if (ar) p.set('area', ar); if (ord) p.set('ordem', ord);
       history.replaceState && tentar(() => history.replaceState(null, '', base + (p.toString() ? '?' + p : '')));
     };
-    ['#fQ', '#fCidade', '#fTipo', '#fEst'].forEach((s) => $(s).addEventListener(s === '#fQ' ? 'input' : 'change', run));
-    $('#fLimpar').onclick = () => { $('#fQ').value = ''; $('#fCidade').value = ''; $('#fTipo').value = ''; $('#fEst').value = ''; run(); };
+    ['#fQ', '#fCidade', '#fTipo', '#fEst', '#fPreco', '#fSuites', '#fArea', '#fOrdem'].forEach((s) => $(s).addEventListener(s === '#fQ' ? 'input' : 'change', run));
+    $('#fLimpar').onclick = () => { ['#fQ', '#fCidade', '#fTipo', '#fEst', '#fPreco', '#fSuites', '#fArea', '#fOrdem'].forEach((x) => ($(x).value = '')); run(); };
     run();
   }
   const tentar = (f) => { try { f(); } catch (e) {} };
