@@ -24,7 +24,7 @@
 <link rel="canonical" href="https://www.reidosimoveis.com.br/">
 <!--/og-->
 <link rel="icon" href="coroa.png">
-<link rel="preconnect" href="https://mzarwcifuukixhxztaoo.supabase.co" crossorigin><link rel="preconnect" href="https://mzarwcifuukixhxztaoo.supabase.co"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://mzarwcifuukixhxztaoo.supabase.co"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap"><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Cinzel:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,200;0,300;1,200;1,300&display=swap" rel="stylesheet"></noscript>
 <style>
 :root{color-scheme:light;
@@ -251,7 +251,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-hei
 .vazio h3{font-size:30px;color:var(--txt);margin-bottom:8px}
 /* detalhe */
 .det-hero{position:relative;min-height:92svh;color:#fff;display:flex;align-items:flex-end;background:var(--azul);overflow:hidden;isolation:isolate}
-.det-hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;animation:zoomlento 14s ease-out both}
+.det-hero>img,.det-hero>picture>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;animation:zoomlento 14s ease-out both}
 @keyframes zoomlento{from{transform:scale(1.1)}to{transform:scale(1)}}
 .det-hero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(0deg,rgba(9,24,37,.92) 5%,rgba(9,24,37,.35) 55%,rgba(9,24,37,.45))}
 .det-hero .wrap{width:100%;padding-bottom:54px;padding-top:150px}
@@ -468,7 +468,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-hei
 /* reveal */
 [data-r]{transition:opacity .9s cubic-bezier(.2,.8,.2,1),transform .9s cubic-bezier(.2,.8,.2,1)}
 [data-r].pre{opacity:0;transform:translateY(22px)}
-@media (prefers-reduced-motion:reduce){[data-r].pre{opacity:1;transform:none;transition:none}.hero-slides img{transition:opacity .5s}.det-hero>img{animation:none}}
+@media (prefers-reduced-motion:reduce){[data-r].pre{opacity:1;transform:none;transition:none}.hero-slides img{transition:opacity .5s}.det-hero>img,.det-hero>picture>img{animation:none}}
 .leaflet-container{font-family:var(--sans)}
 @media (max-width:1080px){
   .nav,.topo .btn-ouro{display:none}.burger{display:block}.fav-btn{margin-left:auto}.burger{margin-left:0}
@@ -498,7 +498,7 @@ h1,h2,h3{font-family:var(--serif);font-weight:500;letter-spacing:-.01em;line-hei
 }
 @media print{
   .topo,.subnav,.rodape,.ferr,.btn,.galeria,.mapa-wrap,.video,.contato-final,.coracao,.modal,.toast{display:none!important}
-  .det-hero{min-height:auto;color:#000;background:#fff}.det-hero::after,.det-hero>img{display:none}
+  .det-hero{min-height:auto;color:#000;background:#fff}.det-hero::after,.det-hero>img,.det-hero>picture{display:none}
   .det-hero .res,.det-hero .slogan{color:#333}.det-hero .nums dd{color:#000}.chips-h span{border-color:#999;color:#000;background:none}
   .det-sec{padding:20px 0}.ficha{position:static}
   [data-r].pre{opacity:1;transform:none}

@@ -296,7 +296,7 @@
     return String(html).replace(/<img\b[^>]*>/gi, (tag) => {
       const m = tag.match(new RegExp('src="' + FOTO_RE.source, 'i')); if (!m || /\.m\.webp"/.test(tag) || /data-orig=/.test(tag)) return tag;
       const u = m[1];
-      if (/class="sd-img"/.test(tag)) return `<picture><source media="(max-width: 700px)" srcset="${leve(u)}">${tag}</picture>`;
+      if (/class="(sd-img|hero-foto)"/.test(tag)) return `<picture><source media="(max-width: 700px)" srcset="${leve(u)}">${tag}</picture>`;
       if (/loading="lazy"/.test(tag)) return tag.replace('src="' + u + '"', `src="${leve(u)}" data-orig="${u}"`);
       return tag;
     });
@@ -488,7 +488,7 @@ ${secConstrutorasHome()}
     const sub = [['empreendimento', 'Sobre'], F.length > 1 && ['galeria', 'Galeria'], temDif && ['diferenciais', 'Diferenciais'], yt && ['video', 'Vídeo'], temUn && ['unidades', 'Plantas'], local && ['localizacao', 'Localização'], ['contato', 'Contato']].filter(Boolean);
     const btnMat = (cls) => material ? `<a class="${cls}" href="${esc(material)}" target="_blank" rel="noopener">${I.doc} Ver material completo e andamento da obra</a>` : '';
     return `
-    <section class="det-hero cad-hero"><img src="${esc(F[0])}" alt="${esc(m.titulo)}"><div class="wrap">
+    <section class="det-hero cad-hero"><img class="hero-foto" src="${esc(F[0])}" alt="${esc(m.titulo)}" fetchpriority="high"><div class="wrap">
       <nav class="migalha"><a href="/">Início</a> / <a href="${e.estagio === 'Pronto' ? '/pronto-para-morar' : '/na-planta'}">${e.estagio === 'Pronto' ? 'Pronto para morar' : 'Lançamentos'}</a> / <span>${esc(m.codigo)}</span></nav>
       ${selos.length ? `<div class="chips-h">${selos.map((s) => { const c = m.construtora && s === 'por ' + m.construtora && acharConstrutora(m.construtora); return c ? `<a href="/construtora/${esc(slugCon(c))}">${esc(s)}</a>` : `<span>${esc(s)}</span>`; }).join('')}</div>` : ''}
       <h1>${esc(m.titulo)}</h1>${chamada ? `<p class="res">${esc(chamada)}</p>` : ''}
