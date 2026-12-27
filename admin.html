@@ -423,11 +423,13 @@ function perfilMembro(m){
     ${REDES_P.map(([k,t,ph])=>`<div class="f"><label>${t}</label><input data-rd="${k}" value="${esc(p[k]||'')}" placeholder="${ph}"></div>`).join('')}
     <label style="display:flex;gap:10px;align-items:center;font-weight:700;font-size:14px;margin:6px 0 4px"><input type="checkbox" id="pfSite" ${p.noSite?'checked':''} style="width:20px;height:20px;accent-color:#b99b65"> Mostrar a página deste corretor no site</label>
     <small class="dica" style="display:block;margin-bottom:12px">Ela aparece em Sobre nós (Nossa equipe) e no fim dos artigos dele.</small>
+    ${papel()==='administrador'?`<h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">Aviso de contato novo</h3><div class="f"><label>E-mail que recebe o aviso</label><input id="pfAviso" type="email" value="${esc(m.email_aviso||'')}" placeholder="${/@reidosimoveis\.com\.br$/i.test(m.email)?'nome@gmail.com':esc(m.email)}"></div><small class="dica" style="display:block;margin-bottom:12px">Quando um contato do site cair para esta pessoa, o aviso vai para este e-mail, com cópia para a gestão. ${/@reidosimoveis\.com\.br$/i.test(m.email)?'O login dela não é uma caixa de e-mail, então sem este campo o aviso vai só para a gestão.':'Em branco, vai para o e-mail de login.'} Não aparece no site.</small>`:''}
     <p class="erro-pf" style="color:var(--err);font-weight:700;font-size:14px"></p>`,
   d=>{const np=Object.assign({},p,{cargo:$('#pfCargo',d).value.trim(),creci:$('#pfCreci',d).value.trim(),bio:$('#pfBio',d).value.trim(),noSite:$('#pfSite',d).checked,slug:p.slug||slugUnico(m.nome,m.email)});
     $$('[data-rd]',d).forEach(i=>{np[i.dataset.rd]=i.value.trim()});if(d.dataset.foto)np.foto=d.dataset.foto;
     const b=$('#ok',d);b.disabled=true;b.textContent='Salvando...';
-    Rei.atualizarMembro(m.email,{perfil:np}).then(r=>{if(r&&r.erro){b.disabled=false;b.textContent='Salvar';$('.erro-pf',d).textContent=r.erro;return}
+    const av=$('#pfAviso',d),mudA=av&&av.value.trim().toLowerCase()!==(m.email_aviso||'');
+    Rei.atualizarMembro(m.email,Object.assign({perfil:np},mudA?{email_aviso:av.value.trim().toLowerCase()||null}:{})).then(r=>{if(r&&r.erro){b.disabled=false;b.textContent='Salvar';$('.erro-pf',d).textContent=r.erro;return}
       toast('Perfil salvo',np.noSite?'A página já aparece no site':'Página oculta no site');d.querySelector('.x').click();app()});
     return 'espera'});
   const d=[...document.querySelectorAll('.drawer')].pop();

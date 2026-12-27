@@ -173,7 +173,10 @@
     async enviarLead(dados) {
       const l = Object.assign({ id: uid(), criado_em: agora(), status: 'novo', lido: false, notas: [] }, dados);
       const d = Object.assign({}, l); delete d.id; delete d.criado_em;
-      ok(await sb.from('leads').insert({ id: l.id, dados: d })); return l;
+      ok(await sb.from('leads').insert({ id: l.id, dados: d }));
+      // aviso por e-mail para o responsável e a gestão; se falhar, o contato já está gravado
+      try { fetch(C.url.replace(/\/$/, '') + '/functions/v1/aviso-lead', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: C.anonKey }, body: JSON.stringify({ id: l.id }) }).catch(() => {}); } catch (e) {}
+      return l;
     },
     atualizarLead(id, mud) {
       const l = DB.leads.find((x) => x.id === id); if (!l) return;
