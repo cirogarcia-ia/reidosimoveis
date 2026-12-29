@@ -176,7 +176,8 @@
   }
   /* ---------- corretores (equipe com página no site) ---------- */
   const corretores = () => (Rei.db.corretores || []).filter((c) => c.slug && c.nome);
-  const acharCorretor = (slug) => corretores().find((c) => c.slug === slug);
+  // acha pelo endereço atual ou por um endereço antigo (quando o nome foi corrigido no painel)
+  const acharCorretor = (slug) => corretores().find((c) => c.slug === slug) || corretores().find((c) => (c.slugsAntigos || []).includes(slug));
   const iniciais = (n) => String(n || '?').trim().split(/\s+/).map((x) => x[0]).slice(0, 2).join('').toUpperCase();
   function redeUrl(tipo, v) {
     v = String(v || '').trim(); if (!v) return '';
@@ -1248,7 +1249,7 @@ ${secConstrutorasHome()}
     else if (parts[0] === 'atendimento') { html = pgAtendimento(); }
     else if (parts[0] === 'construtoras' && !parts[1]) { html = pgConstrutoras(); nav = 'construtoras'; }
     else if (parts[0] === 'construtora' && parts[1]) { const c = acharConstrutora(parts[1]); if (c) { html = pgConstrutora(c); depois = () => ligarConstrutora(c); nav = 'construtoras'; } else if (CON_PARA_BAIRRO[parts[1]]) { const b = acharBairro(CON_PARA_BAIRRO[parts[1]]); ir(b ? '/bairro/' + slugBairro(b) : '/bairros-planejados', true); return; } }
-    else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c) { html = pgCorretor(c); nav = 'sobre'; } }
+    else if (parts[0] === 'corretor' && parts[1]) { const c = acharCorretor(parts[1]); if (c && c.slug !== parts[1]) { ir('/corretor/' + c.slug, true); return; } if (c) { html = pgCorretor(c); nav = 'sobre'; } }
     else if (['privacidade', 'termos', 'cookies'].includes(parts[0])) { html = pgLegal(parts[0]); }
     const naoAchou = !html;
     if (!html) { html = cabecalho('Página não encontrada', 'O endereço pode ter mudado. Veja os empreendimentos ou volte ao início.', null, 'Erro 404') + `<section class="sec compacta"><div class="wrap" style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-escuro" href="/">Ir para o início</a><a class="btn btn-borda" href="/empreendimentos">Ver empreendimentos</a></div></section>`; }

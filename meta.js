@@ -92,7 +92,9 @@
       else r.achou = false;
     }
     else if (a === 'corretor' && b) {
-      const x = (D.corretores || []).find((y) => y && y.slug === b);
+      // endereço antigo (nome corrigido): a página responde pelo endereço novo
+      const x = (D.corretores || []).find((y) => y && y.slug === b) || (D.corretores || []).find((y) => y && (y.slugsAntigos || []).includes(b));
+      if (x && x.slug !== b) r.redirecionar = '/corretor/' + x.slug;
       if (x) { r.titulo = t(x.nome + (x.cargo ? ' | ' + x.cargo : ' | Corretor')); r.descricao = curto(x.bio || ('Fale com ' + x.nome + ', da Rei dos Imóveis, sobre imóveis no litoral de SC.')); r.imagem = x.foto || r.imagem; r.caminho = '/corretor/' + x.slug; }
       else r.achou = false;
     }

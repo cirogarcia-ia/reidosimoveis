@@ -416,11 +416,14 @@ function equipeTela(){
 }
 const REDES_P=[['instagram','Instagram','@usuario ou link'],['facebook','Facebook','link da página'],['linkedin','LinkedIn','link do perfil'],['tiktok','TikTok','@usuario'],['youtube','YouTube','link do canal'],['whatsapp','WhatsApp (botão "Falar comigo")','(47) 90000-0000']];
 function fotoQuadrada(file,M=720){return new Promise((ok,er)=>{const im=new Image();im.onerror=er;im.onload=()=>{const k=Math.min(1,M/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',.82))};im.src=URL.createObjectURL(file)})}
-function slugUnico(nome,email){const base=slugify(nome||email.split('@')[0])||'corretor';let s=base,i=2;while((db().equipe||[]).some(m=>m.email!==email&&m.perfil&&m.perfil.slug===s))s=base+'-'+i++;return s}
+/* endereço público único: não repete o atual nem um antigo de outra pessoa (os antigos redirecionam) */
+function slugUnico(nome,email){const base=slugify(nome||email.split('@')[0])||'corretor';const usado=s=>(db().equipe||[]).some(m=>m.email!==email&&m.perfil&&(m.perfil.slug===s||(m.perfil.slugsAntigos||[]).includes(s)));let s=base,i=2;while(usado(s))s=base+'-'+i++;return s}
+const limpaNome=v=>String(v||'').replace(/\s+/g,' ').trim();
 function perfilMembro(m){
   if(!m)return;const p=Object.assign({},m.perfil||{});
   modalForm('Perfil de '+esc((m.nome||m.email).split(' ')[0]),`<p style="font-size:13.5px;color:var(--muted);margin-bottom:14px">Monta a página do corretor no site, com foto, mini bio e redes sociais. A foto também aparece no fim dos artigos que ele escrever.</p>
     <div class="perfil-ft">${p.foto?`<img id="pfImg" src="${esc(p.foto)}" alt="">`:`<span class="sem" id="pfImg">${esc(ini(m.nome||m.email))}</span>`}<div><label class="btn b-linha" style="cursor:pointer">Escolher foto de rosto<input type="file" id="pfUp" accept="image/*" hidden></label><small class="dica" style="display:block;margin-top:6px">Foto vertical ou quadrada, com o rosto bem visível.</small></div></div>
+    ${papel()==='administrador'?`<div class="f"><label>Nome (como aparece no painel e no site)</label><input id="pfNome" value="${esc(m.nome||'')}" maxlength="80" autocomplete="off"></div><small class="dica" style="display:block;margin:-4px 0 12px">Mudar o nome não altera o login, o perfil nem os contatos. ${p.slug?`Se a página no site estiver em /corretor/${esc(p.slug)}, o endereço muda junto e o antigo continua funcionando, levando para o novo.`:''}</small>`:''}
     <div class="g2" style="grid-template-columns:1fr 1fr;gap:12px"><div class="f"><label>Cargo</label><input id="pfCargo" value="${esc(p.cargo||'')}" placeholder="Corretor de imóveis"></div><div class="f"><label>CRECI</label><input id="pfCreci" value="${esc(p.creci||'')}" placeholder="Ex.: 41.418-F"></div></div>
     <div class="f"><label>Mini bio</label><textarea id="pfBio" rows="5" maxlength="900" placeholder="Quem é, há quanto tempo atua, regiões e tipo de imóvel em que é especialista.">${esc(p.bio||'')}</textarea></div>
     <h3 style="font-size:14px;font-weight:800;margin:6px 0 8px">Redes sociais</h3>
@@ -429,11 +432,17 @@ function perfilMembro(m){
     <small class="dica" style="display:block;margin-bottom:12px">Ela aparece em Sobre nós (Nossa equipe) e no fim dos artigos dele.</small>
     ${papel()==='administrador'?`<h3 style="font-size:14px;font-weight:800;margin:14px 0 8px">Aviso de contato novo</h3><div class="f"><label>E-mail que recebe o aviso</label><input id="pfAviso" type="email" value="${esc(m.email_aviso||'')}" placeholder="${/@reidosimoveis\.com\.br$/i.test(m.email)?'nome@gmail.com':esc(m.email)}"></div><small class="dica" style="display:block;margin-bottom:12px">Quando um contato do site cair para esta pessoa, o aviso vai para este e-mail, com cópia para a gestão. ${/@reidosimoveis\.com\.br$/i.test(m.email)?'O login dela não é uma caixa de e-mail, então sem este campo o aviso vai só para a gestão.':'Em branco, vai para o e-mail de login.'} Não aparece no site.</small>`:''}
     <p class="erro-pf" style="color:var(--err);font-weight:700;font-size:14px"></p>`,
-  d=>{const np=Object.assign({},p,{cargo:$('#pfCargo',d).value.trim(),creci:$('#pfCreci',d).value.trim(),bio:$('#pfBio',d).value.trim(),noSite:$('#pfSite',d).checked,slug:p.slug||slugUnico(m.nome,m.email)});
+  d=>{const nIn=$('#pfNome',d),novoNome=nIn?limpaNome(nIn.value):(m.nome||'');
+    if(nIn&&!novoNome){$('.erro-pf',d).textContent='Informe o nome.';nIn.focus();return 'espera'}
+    const mudouNome=!!nIn&&novoNome!==(m.nome||'');
+    const np=Object.assign({},p,{cargo:$('#pfCargo',d).value.trim(),creci:$('#pfCreci',d).value.trim(),bio:$('#pfBio',d).value.trim(),noSite:$('#pfSite',d).checked,slug:p.slug||slugUnico(novoNome,m.email)});
+    // nome corrigido: o endereço público acompanha e o antigo fica guardado para redirecionar
+    if(mudouNome&&p.slug){const ns=slugUnico(novoNome,m.email);if(ns!==p.slug){np.slugsAntigos=[...new Set([...(p.slugsAntigos||[]),p.slug])].filter(x=>x!==ns);np.slug=ns}}
     $$('[data-rd]',d).forEach(i=>{np[i.dataset.rd]=i.value.trim()});if(d.dataset.foto)np.foto=d.dataset.foto;
     const b=$('#ok',d);b.disabled=true;b.textContent='Salvando...';
     const av=$('#pfAviso',d),mudA=av&&av.value.trim().toLowerCase()!==(m.email_aviso||'');
-    Rei.atualizarMembro(m.email,Object.assign({perfil:np},mudA?{email_aviso:av.value.trim().toLowerCase()||null}:{})).then(r=>{if(r&&r.erro){b.disabled=false;b.textContent='Salvar';$('.erro-pf',d).textContent=r.erro;return}
+    Rei.atualizarMembro(m.email,Object.assign({perfil:np},mudA?{email_aviso:av.value.trim().toLowerCase()||null}:{},mudouNome?{nome:novoNome}:{})).then(r=>{if(r&&r.erro){b.disabled=false;b.textContent='Salvar';$('.erro-pf',d).textContent=r.erro;return}
+      if(mudouNome)toast('Nome atualizado',np.slug!==p.slug&&p.slug?'Novo endereço: /corretor/'+np.slug:novoNome);
       toast('Perfil salvo',np.noSite?'A página já aparece no site':'Página oculta no site');d.querySelector('.x').click();app()});
     return 'espera'});
   const d=[...document.querySelectorAll('.drawer')].pop();
@@ -838,7 +847,7 @@ function secQualidade(m,editavel){
     <div class="q-box ${faltasFicha(m).length?'q-ruim':'q-boa'}">${fb.length?`<p><b>${faltasFicha(m).length?'Ficha incompleta.':'Ficha completa, com itens sob consulta.'}</b> O site mostra a ficha inteira só com estes dados. Preencha o campo (no imóvel ou numa tipologia) ou marque "sob consulta" para o site mostrar isso no lugar. Enquanto faltar algum, o imóvel não pode ser enviado nem aprovado.</p>
       <ul class="q-lista">${fb.map(([k,l])=>`<li><span>${esc(l)}</span><label><input type="checkbox" data-sc="${k}" ${sc.includes(k)?'checked':''} ${dis}> Mostrar "sob consulta" no site</label></li>`).join('')}</ul>`:'<p><b>Ficha completa.</b> Preço, área, suítes, vagas, entrega e condições estão preenchidos.</p>'}
       ${entregaVencida(m)?`<p class="q-alerta">A previsão de entrega (${esc(m.entrega)}) já passou. Confirme a data com a construtora ou mude a fase para Pronto.</p>`:''}</div>
-    <div class="cf-campos"><div class="f"><label>Corretor responsável (aparece na ficha do site com o CRECI)</label><select id="corrIm" ${dis}><option value="">Nenhum</option>${C.map(x=>`<option value="${esc(x.perfil.slug)}" ${m.corretor===x.perfil.slug?'selected':''}>${esc(x.nome||x.email)}${x.perfil.creci?' · CRECI '+esc(x.perfil.creci):''}</option>`).join('')}</select><small class="dica">Só aparecem aqui os membros da equipe com perfil público no site.</small></div>
+    <div class="cf-campos"><div class="f"><label>Corretor responsável (aparece na ficha do site com o CRECI)</label><select id="corrIm" ${dis}><option value="">Nenhum</option>${C.map(x=>`<option value="${esc(x.perfil.slug)}" ${m.corretor===x.perfil.slug||(x.perfil.slugsAntigos||[]).includes(m.corretor)?'selected':''}>${esc(x.nome||x.email)}${x.perfil.creci?' · CRECI '+esc(x.perfil.creci):''}</option>`).join('')}</select><small class="dica">Só aparecem aqui os membros da equipe com perfil público no site.</small></div>
       <div class="f"><label>Conferência com a construtora</label><p class="q-conf-tx">${m.conferido&&m.conferido.em?`Conferido em ${new Date(m.conferido.em).toLocaleDateString('pt-BR')} por ${esc(m.conferido.nome||'')}${d>DIAS_CONF?` <b class="q-alerta">(há ${d} dias)</b>`:''}`:'Ainda não conferido.'}</p>${editavel?'<button type="button" class="btn b-linha" id="conferi">Marcar como conferido hoje</button>':''}<small class="dica">Preço, disponibilidade, fase e entrega conferidos com a tabela da construtora. Depois de ${DIAS_CONF} dias o painel avisa.</small></div></div></section>`;
 }
 /* ---------- ficha / tela de conferência ---------- */
